@@ -33,9 +33,10 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
-      - run: npm ci
+      - run: npm ci --no-fund
       - run: npm run deploy
         env:
+          WRANGLER_SEND_METRICS: false
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Check that both addresses answer
