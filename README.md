@@ -60,6 +60,10 @@ Areas with a maximum of 5 km of water between them are also neighbours. Some isl
 | 1 to 4 | Select a team, when you play with printed maps |
 | Escape | Close a note |
 
+## Privacy
+
+The name of a player is only in the room and on the phone of that player, and the room deletes itself 6 hours after the last new screen. The game has no accounts, no cookies and no tracking.
+
 ## Sources and licence
 
 The recordings and their texts come from two archives, and the archives own them:
