@@ -364,14 +364,16 @@
       <div class="team-list">${rows}</div>`;
   }
 
-  /* The place, and all the players with the most points first. The rest is in the note. */
+  const total = (n, strokes) => `<span class="marks" aria-hidden="true">${n ? strokes : ''}</span><b class="sum">${n}</b>`;
+
+  /* The place, and all the players with the most points first. The new points are yellow. The rest is in the note. */
   function answerView(p) {
     const gained = results(p.id).map((r) => r.points);
     const ranked = scores().map((sum, i) => ({ sum, i })).sort((a, b) => b.sum - a.sum);
-    const rows = ranked.map(({ sum, i }, n) => `<li class="rise" style="--d:${(0.9 + n * 0.07).toFixed(2)}s">${badge(i)}<span class="name">${esc(names()[i])}</span>${gained[i] ? `<b class="gain pop" style="--d:1.9s">+${gained[i]}</b>` : ''}<b class="sum">${sum}</b></li>`).join('');
+    const rows = ranked.map(({ sum, i }, n) => `<li class="rise" style="--d:${(0.9 + n * 0.07).toFixed(2)}s">${badge(i)}<span class="name">${esc(names()[i])}</span>${total(sum, tally(sum, gained[i], 1.9))}</li>`).join('');
     return `<button type="button" class="info rise" style="--d:1.2s" data-action="story" aria-label="Om klippet">i</button>
       <div class="place"><h1 class="fit"><span class="write" style="--d:.45s">${esc(p.sted)}</span></h1><p class="region rise" style="--d:.7s">${esc(p.egn)}</p></div>
-      <ol class="standing${many() ? ' many' : ''}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
+      <ol class="standing${many() ? ' many' : ''}" style="--rows:${ranked.length}">${rows}</ol>`;
   }
 
   /* One player has no opponent, so the board shows the points and how close the pins were. */
@@ -400,9 +402,7 @@
     // The last place comes first, so the winner is the last to appear.
     const rows = ranked.map(({ s, i }, rank) => {
       const delay = 0.5 + (last - rank) * 0.55;
-      const strokes = s ? tally(s, s, delay + 0.2, Math.min(0.12, 1.4 / s)) : '<span class="none">0</span>';
-      const marks = many() || top >= NUMBERS_FROM ? `<b class="sum">${s} point</b>` : strokes;
-      return `<li class="rise ${s === top && state.done.length ? 'first' : ''}" style="--d:${delay.toFixed(2)}s">${badge(i, 'big')}<span class="name">${esc(names()[i])}</span><span class="marks">${marks}</span></li>`;
+      return `<li class="rise ${s === top && state.done.length ? 'first' : ''}" style="--d:${delay.toFixed(2)}s">${badge(i, 'big')}<span class="name">${esc(names()[i])}</span>${total(s, tally(s, s, delay + 0.2, Math.min(0.12, 1.4 / s)))}</li>`;
     }).join('');
     return `<div class="winner"><h1 class="fit"><span class="write" style="--d:${(0.7 + last * 0.55).toFixed(2)}s">${title}</span></h1></div><ol class="final${many() ? ' many' : ''}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
   }
@@ -511,6 +511,24 @@
     }
   }
 
+  /* All names get the width of the longest one, and the strokes get the rest of the row. */
+  function fitNames(names) {
+    if (!names.length) return;
+    for (const el of names) el.style.width = '';
+    for (const el of names) fit(el, el, 20);
+    const width = Math.max(...names.map((el) => el.offsetWidth)) + 1;
+    for (const el of names) el.style.width = `${width}px`;
+  }
+
+  /* A stroke has the same size in all rows, so that the longest row shows who leads. */
+  function fitTallies(tallies) {
+    if (!tallies.length) return;
+    for (const el of tallies) el.style.height = '';
+    const { height } = getComputedStyle(tallies[0]);
+    const over = Math.max(...tallies.map((el) => parseFloat(getComputedStyle(el).width) / el.parentElement.clientWidth));
+    if (over > 1) for (const el of tallies) el.style.height = `${parseFloat(height) / over}px`;
+  }
+
   function tidy(view) {
     const row = view.querySelector('.scores');
     if (row) {
@@ -518,6 +536,8 @@
       if (row.scrollWidth > row.clientWidth + 1) row.classList.add('stacked');
     }
     view.querySelectorAll('.fit').forEach((el) => fit(el, el.parentElement, el.closest('.ask') ? 26 : 34));
+    fitNames([...view.querySelectorAll('.standing .name, .final .name')]);
+    fitTallies([...view.querySelectorAll('.standing .tally, .final .tally')]);
   }
 
   /* ---------- The room ---------- */

@@ -108,7 +108,7 @@ test('a full game: join, tap, zoom, drag, lock, answer, end and a new game', { t
   await ida.tap(200, top + 200);
   await sleep(120);
   assert.equal(await ida.run(width), whole, 'two taps zoom out again');
-  const gained = await tv.run("Object.fromEntries([...document.querySelectorAll('.view:not(.leaving) .standing li')].map((s) => [s.querySelector('.name').textContent, Number(s.querySelector('.gain')?.textContent.slice(1) || 0)]))");
+  const gained = await tv.run("Object.fromEntries([...document.querySelectorAll('.view:not(.leaving) .standing li')].map((s) => [s.querySelector('.name').textContent, s.querySelectorAll('.draw').length]))");
   const sums = await tv.run("[...document.querySelectorAll('.view:not(.leaving) .standing .sum')].map((s) => Number(s.textContent))");
   assert.deepEqual(sums, sums.toSorted((a, b) => b - a), 'the player with the most points is first');
   assert.equal(await ida.run("Number(document.querySelector('.points').textContent.match(/\\d+/)[0])"), gained.Ida);

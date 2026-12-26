@@ -169,7 +169,6 @@ button.remove:hover { color: var(--yellow); }
 .scores { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0 48px 30px; padding-top: 22px; border-top: 3px solid var(--chalk-line); font-size: 30px; white-space: nowrap; }
 .score { flex: none; display: flex; align-items: center; gap: 12px; }
 .marks { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.gain { color: var(--yellow); }
 .sum { font: 400 1.35em/1 var(--hand); }
 .tally { overflow: visible; fill: none; stroke: var(--chalk); stroke-width: 5; stroke-linecap: round; }
 .tally .draw { stroke-dasharray: 1 2; animation: draw .28s ease-out var(--d) both; }
@@ -212,27 +211,33 @@ button.remove:hover { color: var(--yellow); }
 .standing { position: absolute; left: 52px; right: 52px; top: 268px; }
 .standing li { display: flex; align-items: center; gap: 24px; height: 108px; border-top: 3px solid var(--chalk-line); font-size: 42px; }
 .standing .badge { width: 60px; height: 60px; font-size: 37px; }
-.standing .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.standing .gain { font-weight: 700; }
-.standing .sum { position: relative; top: .1em; min-width: 84px; font-size: 62px; text-align: right; }
-.standing.many { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), 74px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; }
-.standing.many li { gap: 12px; height: auto; font-size: 28px; }
-.standing.many .badge { width: 42px; height: 42px; font-size: 26px; }
-.standing.many .sum { min-width: 46px; font-size: 40px; }
+.standing .name { flex: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standing .marks { flex: 1; margin-left: 8px; }
+.standing .tally { display: block; width: auto; height: 56px; }
+.standing .draw { stroke: var(--yellow); }
+.standing .sum { position: relative; top: .1em; min-width: 72px; font-size: 62px; text-align: right; }
+.standing.many { --row: min(86px, calc(516px / var(--rows))); top: 232px; }
+.standing.many li { gap: 14px; height: var(--row); border-top-width: 2px; font-size: clamp(27px, calc(var(--row) * .42), 36px); }
+.standing.many .badge { width: min(48px, calc(var(--row) * .8)); height: min(48px, calc(var(--row) * .8)); font-size: min(30px, calc(var(--row) * .5)); }
+.standing.many .name { flex: none; max-width: 200px; }
+.standing.many .marks { flex: 1; }
+.standing.many .tally { height: min(46px, calc(var(--row) * .72)); }
+.standing.many .sum { min-width: 50px; font-size: clamp(36px, calc(var(--row) * .56), 48px); }
 
 /* ---------- Winner ---------- */
 
 .view-end { display: flex; flex-direction: column; align-items: center; padding: 24px 40px; }
 .winner { flex: none; width: 100%; height: 250px; display: flex; align-items: center; justify-content: center; text-align: center; }
 .winner h1 { color: var(--yellow); font: 400 150px/1.35 var(--hand); text-wrap: balance; }
-.final { flex: 1; min-height: 0; width: 900px; display: flex; flex-direction: column; justify-content: center; }
+.final { flex: 1; min-height: 0; width: 1160px; display: flex; flex-direction: column; justify-content: center; }
 .final li { flex: 0 1 122px; min-height: 0; display: flex; align-items: center; gap: 28px; border-top: 3px solid var(--chalk-line); font-size: 42px; }
 .final li.first { font-size: 50px; }
-.final .name { flex: none; width: 320px; line-height: 1.2; overflow-wrap: anywhere; }
+.final .name { flex: none; max-width: 340px; overflow: hidden; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
 .final .marks { flex: 1; }
-.final .tally { width: auto; max-width: 100%; height: 63px; }
+.final .tally { display: block; width: auto; height: 63px; }
 .final .none { font-family: var(--hand); }
 .final .none, .final .sum { position: relative; top: .14em; }
+.final .sum { font-size: 1.5em; }
 
 /* ---------- The info note ---------- */
 
@@ -282,18 +287,20 @@ button.remove:hover { color: var(--yellow); }
 
 /* ---------- The last screen with many players ---------- */
 
-.final.many { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), minmax(0, 74px)); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 60px; align-content: center; width: 1260px; }
+.final.many { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), minmax(0, 74px)); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 60px; align-content: center; width: 1400px; }
 .final.many li, .final.many li.first { height: auto; gap: 20px; font-size: 32px; }
 .final.many .badge { width: 48px; height: 48px; font-size: 28px; }
-.final.many .name { flex: 1; width: auto; }
-.final.many .marks { flex: none; }
+.final.many .name { flex: none; max-width: 200px; }
+.final.many .marks { flex: 1; }
+.final.many .tally { height: 42px; }
+.final.many .sum { min-width: 56px; font-size: 44px; text-align: right; }
 
 /* ---------- Movement ---------- */
 
 .enter .rise { animation: rise .5s ease-out var(--d, .3s) both; }
 .enter .write, .enter .word { display: inline-block; animation: write .9s cubic-bezier(.45, .05, .35, 1) var(--d, .3s) both; }
 .enter .word { animation-duration: .45s; }
-.view:not(.enter) .tally .draw, .view:not(.enter) .gain { animation: none; }
+.view:not(.enter) .tally .draw { animation: none; }
 .leaving { pointer-events: none; animation: fade-out .22s ease both; }
 .pop { transform-box: fill-box; transform-origin: center; animation: pop .45s var(--spring) var(--d, 0s) both; }
 .drop { animation: drop .5s var(--spring) both; }
