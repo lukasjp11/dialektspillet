@@ -119,7 +119,7 @@
     const known = code && last;
     const full = known && !me && used.length >= COLORS.length;
     return `<form class="sheet" data-form="join">
-      <h1><img src="logo/logo-on-dark.svg" width="300" height="105" alt="Dialektspillet"></h1>
+      <h1><img src="logo/logo-on-dark.svg" width="280" height="105" alt="Dialektspillet"></h1>
       ${known ? `<p class="room">Spil <b>${code}</b></p>` : `<label for="code">Koden på skærmen</label>
       <input class="code" type="text" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="4 bogstaver" value="${code}">`}
       ${known && !full ? `<label for="name">Hvad hedder du?</label>
