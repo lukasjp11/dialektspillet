@@ -373,7 +373,7 @@
           <div><h2>På dialekt</h2><p class="dialect">${esc(p.tekst)}</p></div>
           <div><h2>Historien</h2><p>${esc(p.fakta)}</p></div>
         </div>
-        <div class="recording">${player(p, p.form)}<p class="source rise" style="--d:1s">Optagelse: ${esc(p.fra.kilde)}</p></div>
+        ${player(p, p.form)}
       </div></div>
       ${scoreRow(gained)}`;
   }

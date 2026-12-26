@@ -22,7 +22,7 @@ The recordings and their texts come from two archives:
 - [Peter Skautrup Centret, Aarhus University](https://jysk.au.dk/samlinger/baandsamling/dialektproever): transcribed recordings from all of Denmark
 - [dialekt.dk, University of Copenhagen](https://dialekt.ku.dk/dialektkort/): the dialect map, with transcribed recordings
 
-The archives own them. They have not approved this game, and they have no part in it. The files in `public/lyd/` are copies with a higher and more equal sound level. The spelling is simplified: signs for length, stød and nasal vowels are removed. `public/data/phrases.js` has the source of each clip, and the game shows the source with each answer.
+The archives own them. They have not approved this game, and they have no part in it. The files in `public/lyd/` are copies with a higher and more equal sound level. The spelling is simplified: signs for length, stød and nasal vowels are removed. `public/data/phrases.js` has the source of each clip.
 
 If you want to use the recordings in your own project, ask the archives.
 
