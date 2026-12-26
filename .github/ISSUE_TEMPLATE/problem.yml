@@ -1,5 +1,5 @@
 name: Something does not work
-description: A bug in the game, on the TV, on a phone or in the printed maps
+description: A bug in the game, on the big screen, on a phone or in the printed maps
 labels: [bug]
 body:
   - type: textarea
@@ -15,7 +15,7 @@ body:
       label: Where?
       multiple: true
       options:
-        - The TV or PC
+        - The big screen (computer, TV or projector)
         - The phone
         - The printed maps
     validations:
