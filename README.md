@@ -25,6 +25,7 @@ The game has 4 sets with 10 clips each. **Do not open `public/data/phrases.js` i
 The answer comes when all players are ready, when the time is up, or when you click "Vis stedet".
 
 - **You are new to the game:** click the "i" on the first page. A short video shows how you get points.
+- **You want to know more about a clip:** click the "i" next to the answer. It has the translation, the story and the full recording.
 - **A player comes late:** click "Flere spillere" to show the QR code again. The game waits until you close it.
 - **You do not have phones:** click "Spil uden telefoner", and print the maps. The printed maps must have the same level as the game.
 - **You play alone:** use one phone, or remove teams until one is left.

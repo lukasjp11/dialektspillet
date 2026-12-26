@@ -160,6 +160,7 @@
     sound() { playSound(); },
     info() { openInfo(); },
     invite() { openInvite(); },
+    story() { openStory(); },
     closeNote() { closeNote(); },
     replay() { replay(); },
     fullscreen() {
@@ -225,7 +226,7 @@
   }
 
   function updatePlayer() {
-    const el = app.querySelector('.view:not(.leaving) .player');
+    const el = app.querySelector('.view:not(.leaving) .player, .note .player');
     if (!el) return;
     const [from, to] = range();
     if (sound.ended || (!sound.paused && sound.currentTime >= to)) {
@@ -280,12 +281,11 @@
     return `<svg class="tally" width="${w}" height="42" viewBox="0 0 ${w} 42" role="img" aria-label="${n} ${unit}">${strokes}</svg>`;
   }
 
-  function scoreRow(gained) {
+  function scoreRow() {
     const sum = scores();
     const numbers = many() || Math.max(...sum) >= NUMBERS_FROM;
     return `<div class="scores${many() ? ' many' : ''}">${names().map((t, i) => {
-      const g = gained ? gained[i] : 0;
-      return `<div class="score">${badge(i)}<span class="name">${esc(t)}</span><span class="marks">${numbers ? `<b class="sum">${sum[i]}</b>` : tally(sum[i], g, 1.7)}${g ? `<b class="gain pop" style="--d:2.1s">+${g}</b>` : ''}</span></div>`;
+      return `<div class="score">${badge(i)}<span class="name">${esc(t)}</span><span class="marks">${numbers ? `<b class="sum">${sum[i]}</b>` : tally(sum[i])}</span></div>`;
     }).join('')}</div>`;
   }
 
@@ -364,18 +364,14 @@
       <div class="team-list">${rows}</div>`;
   }
 
+  /* The place, and all the players with the most points first. The rest is in the note. */
   function answerView(p) {
     const gained = results(p.id).map((r) => r.points);
-    return `<div class="story"><div class="inner">
-        <div class="place"><h1><span class="write" style="--d:.45s">${esc(p.sted)}</span></h1><p class="region rise" style="--d:.7s">${esc(p.egn)}</p></div>
-        <p class="danish rise" style="--d:.8s">${esc(p.dansk)}</p>
-        <div class="details rise" style="--d:.9s">
-          <div><h2>På dialekt</h2><p class="dialect">${esc(p.tekst)}</p></div>
-          <div><h2>Historien</h2><p>${esc(p.fakta)}</p></div>
-        </div>
-        ${player(p, p.form)}
-      </div></div>
-      ${scoreRow(gained)}`;
+    const ranked = scores().map((sum, i) => ({ sum, i })).sort((a, b) => b.sum - a.sum);
+    const rows = ranked.map(({ sum, i }, n) => `<li class="rise" style="--d:${(0.9 + n * 0.07).toFixed(2)}s">${badge(i)}<span class="name">${esc(names()[i])}</span>${gained[i] ? `<b class="gain pop" style="--d:1.9s">+${gained[i]}</b>` : ''}<b class="sum">${sum}</b></li>`).join('');
+    return `<button type="button" class="info rise" style="--d:1.2s" data-action="story" aria-label="Om klippet">i</button>
+      <div class="place"><h1 class="fit"><span class="write" style="--d:.45s">${esc(p.sted)}</span></h1><p class="region rise" style="--d:.7s">${esc(p.egn)}</p></div>
+      <ol class="standing${many() ? ' many' : ''}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
   }
 
   /* One player has no opponent, so the board shows the points and how close the pins were. */
@@ -439,7 +435,7 @@
   app.innerHTML = `<div class="stage booting">
     <div class="wall">
       <div class="rod top"><svg class="cord" viewBox="0 0 560 60" preserveAspectRatio="none" aria-hidden="true"><path d="M26 60L280 7L534 60"/></svg><i class="nail"></i></div>
-      <div class="paper"><div class="map-inner"></div></div>
+      <div class="paper"><div class="map-inner"></div>${window.DKMap.credit}</div>
       <div class="rod bottom"></div>
     </div>
     <div class="poster" aria-hidden="true">
@@ -522,12 +518,6 @@
       if (row.scrollWidth > row.clientWidth + 1) row.classList.add('stacked');
     }
     view.querySelectorAll('.fit').forEach((el) => fit(el, el.parentElement, el.closest('.ask') ? 26 : 34));
-    const story = view.querySelector('.story');
-    if (story) {
-      let k = 1;
-      story.style.setProperty('--k', k);
-      while (k > 0.6 && story.firstElementChild.offsetHeight > story.clientHeight + 1) story.style.setProperty('--k', (k -= 0.04).toFixed(2));
-    }
   }
 
   /* ---------- The room ---------- */
@@ -833,6 +823,7 @@
     const { el, action, at } = note;
     note = null;
     el.remove();
+    if (action === 'story') stopSound();
     for (const other of stage.children) other.inert = false;
     stage.querySelector(`.board .view:not(.leaving) [data-action="${action}"], .links [data-action="${action}"]`)?.focus({ preventScroll: true });
     // The round waited for the note.
@@ -849,6 +840,16 @@
     if (el) el.querySelector('.address').textContent = $('.poster .address b').textContent;
   }
 
+  function openStory() {
+    const p = phrase();
+    const el = openNote('story', 'Om klippet', `<div class="note-top"><h2>Om klippet</h2><button type="button" class="close" data-action="closeNote">Luk</button></div>
+      <p class="danish">${esc(p.dansk)}</p>
+      <p class="dialect">${esc(p.tekst)}</p>
+      <p class="fact">${esc(p.fakta)}</p>
+      ${player(p, p.form)}`);
+    if (el) updatePlayer();
+  }
+
   function openInfo() {
     const el = openNote('info', 'Sådan spiller man', `
       <div class="note-top"><h2>Sådan spiller man</h2><button type="button" class="link" data-action="replay">Se igen</button><button type="button" class="close" data-action="closeNote">Luk</button></div>
@@ -857,7 +858,7 @@
         <li>Sæt en nål på kortet, på telefonen eller på et printet kort</li>
         <li>Du får point baseret på dette:</li>
       </ol>
-      <div class="film" aria-hidden="true"><video muted playsinline></video>
+      <div class="film" aria-hidden="true"><video muted playsinline></video>${window.DKMap.credit}
         <b class="radius">${LEVELS[STANDARD].name}: ${LEVELS[STANDARD].within} km</b>
         <p class="within">${Object.entries(LEVELS).map(([key, l]) => `<span${key === state.level ? ' class="mine"' : ''}>${l.name} <b>${l.within} km</b></span>`).join('')}</p>
       </div>
@@ -916,7 +917,7 @@
 
   let dragged = null;
   document.addEventListener('pointerdown', (e) => {
-    const wave = e.button === 0 && e.target.closest('.view:not(.leaving) .wave');
+    const wave = e.button === 0 && e.target.closest('.view:not(.leaving) .wave, .note .wave');
     if (!wave) return;
     e.preventDefault();
     dragged = wave;

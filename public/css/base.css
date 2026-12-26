@@ -91,6 +91,7 @@ button { cursor: pointer; }
 .c4 { fill: #C3B2D3; }
 .zone.near { fill: #9DBCE6; transition: fill .5s ease .7s; }
 .zone.hit { fill: #2C62B0; stroke: #14181C; stroke-width: 1; transition: fill .5s ease .5s; }
+.credit { position: absolute; right: 8px; bottom: 8px; z-index: 1; color: var(--ink); font-size: 11px; line-height: 1; white-space: nowrap; opacity: .75; pointer-events: none; }
 .placing .map { cursor: crosshair; }
 .placing .zone:hover { filter: brightness(1.14); }
 .towns, .overlay { pointer-events: none; }

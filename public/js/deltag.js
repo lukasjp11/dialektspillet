@@ -147,7 +147,7 @@
     const far = !mine ? 'Du er med fra næste klip' : mine.km === undefined ? 'Du satte ingen nål' : mine.km === null ? 'Inden for området' : `${mine.km.toLocaleString('da-DK')} km væk`;
     return `<div class="answer">
       <div class="result"><div><h1>${esc(place)}</h1><p class="far">${far}</p></div>${mine ? `<p class="points">${mine.points ? '+' : ''}${points(mine.points)}</p>` : ''}</div>
-      <div class="small-map"></div>
+      <div class="small-map">${window.DKMap.credit}</div>
     </div>`;
   }
 
@@ -161,7 +161,7 @@
     </div>`;
   }
 
-  app.innerHTML = '<div class="panel"></div><div class="ledge" aria-hidden="true"><i></i><i></i><i></i></div><div class="guess" hidden><button type="button" class="lock" data-action="lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4.5 13.2l5 5.6L19.8 5.2"/></svg></button></div><p class="offline" role="status" hidden>Forbinder igen …</p>';
+  app.innerHTML = '<div class="panel"></div><div class="ledge" aria-hidden="true"><i></i><i></i><i></i></div><div class="guess" hidden>' + window.DKMap.credit + '<button type="button" class="lock" data-action="lock" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4.5 13.2l5 5.6L19.8 5.2"/></svg></button></div><p class="offline" role="status" hidden>Forbinder igen …</p>';
   const panel = app.querySelector('.panel'), board = app.querySelector('.guess'), lock = app.querySelector('.lock'), offline = app.querySelector('.offline');
 
   function render() {

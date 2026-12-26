@@ -45,7 +45,7 @@ test('a full game: join, tap, zoom, drag, lock, answer, end and a new game', { t
   const tv = await openTv();
   const [mor, ida] = await Promise.all([joinPhone(tv.code, 'Mor'), joinPhone(tv.code, 'Ida')]);
   await tv.until("document.querySelectorAll('.person').length === 2");
-  const order = await tv.run(`${STATE}.players.map((p) => p.name)`), i = order.indexOf('Ida'), m = order.indexOf('Mor');
+  const order = await tv.run(`${STATE}.players.map((p) => p.name)`), i = order.indexOf('Ida');
   await forward(tv);
   await ida.until("!document.querySelector('.guess').hidden");
   await mor.until("!document.querySelector('.guess').hidden");
@@ -108,10 +108,12 @@ test('a full game: join, tap, zoom, drag, lock, answer, end and a new game', { t
   await ida.tap(200, top + 200);
   await sleep(120);
   assert.equal(await ida.run(width), whole, 'two taps zoom out again');
-  const gained = await tv.run("[...document.querySelectorAll('.view:not(.leaving) .score')].map((s) => Number(s.querySelector('.gain')?.textContent.slice(1) || 0))");
-  assert.equal(await ida.run("Number(document.querySelector('.points').textContent.match(/\\d+/)[0])"), gained[i]);
-  assert.equal(await mor.run("Number(document.querySelector('.points').textContent.match(/\\d+/)[0])"), gained[m]);
-  assert.equal(Math.max(...gained) > 0, true);
+  const gained = await tv.run("Object.fromEntries([...document.querySelectorAll('.view:not(.leaving) .standing li')].map((s) => [s.querySelector('.name').textContent, Number(s.querySelector('.gain')?.textContent.slice(1) || 0)]))");
+  const sums = await tv.run("[...document.querySelectorAll('.view:not(.leaving) .standing .sum')].map((s) => Number(s.textContent))");
+  assert.deepEqual(sums, sums.toSorted((a, b) => b - a), 'the player with the most points is first');
+  assert.equal(await ida.run("Number(document.querySelector('.points').textContent.match(/\\d+/)[0])"), gained.Ida);
+  assert.equal(await mor.run("Number(document.querySelector('.points').textContent.match(/\\d+/)[0])"), gained.Mor);
+  assert.equal(Math.max(...Object.values(gained)) > 0, true);
 
   for (const last of [false, true]) {
     await forward(tv);
@@ -274,6 +276,18 @@ test('a clip plays from its start to its end, and no more', { timeout: 40000 }, 
   await tv.run(`player.currentTime = ${to} - 0.4`);
   await tv.until('player.paused');
   assert.ok(Math.abs(await tv.run('player.currentTime') - from) < 0.1, 'goes back to the start of the clip');
+
+  await forward(tv);
+  await tv.until(`${SCENE} === 'pins'`);
+  await tv.run("(() => { const m = document.querySelector('.map'), r = m.getBoundingClientRect(); m.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); })()");
+  await forward(tv);
+  await tv.click('.view-answer .info');
+  await tv.click('.story-note .player button');
+  await tv.until('!player.paused && player.currentTime > 0');
+  assert.ok(await tv.run('player.currentTime') < 1, 'the note plays the full recording from the start');
+  await tv.until("document.querySelector('.story-note .player button').getAttribute('aria-label') === 'Pause'");
+  await tv.click('.story-note .close');
+  assert.equal(await tv.run('player.paused'), true, 'the sound stops with the note');
 
   assert.deepEqual(await tv.run('blocked'), []);
   assert.deepEqual(chrome.errors, []);

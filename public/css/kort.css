@@ -13,7 +13,9 @@
 .with-points .points { display: flex; justify-content: space-between; align-items: center; width: 100%; height: 15mm; margin: 0; padding: 0 4mm 2mm; font-size: 13pt; list-style: none; white-space: nowrap; }
 .no-towns .towns { display: none; }
 .sheet .bar { position: relative; z-index: 1; flex: none; width: 200mm; height: 3.6mm; border-radius: 2mm; background: var(--wood-dark); }
-.sheet .map { flex: none; width: var(--map); height: calc(var(--map) * 1.2221); margin: -1mm 0; }
+.sheet .chart { position: relative; flex: none; width: var(--map); height: calc(var(--map) * 1.2221); margin: -1mm 0; }
+.sheet .map { display: block; width: 100%; height: 100%; }
+.sheet .credit { right: 1.5mm; bottom: 2mm; font-size: 6pt; }
 .sheet footer { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 3mm 2mm 0; font-size: 10pt; line-height: 1.4; }
 .km { display: flex; align-items: center; gap: 2mm; }
 .km i { width: calc(var(--map) * .16342); height: 2mm; border: .4mm solid var(--ink); border-top: 0; }
@@ -22,7 +24,7 @@
 .mono .sheet { color: #000; }
 .mono header img { filter: grayscale(1); }
 .mono .bar { height: .7mm; border-radius: 0; background: #000; }
-.mono .map { margin: 0; }
+.mono .chart { margin: 0; }
 .mono .sea, .mono .inset { fill: #d9d9d9; }
 .mono .abroad { fill: #f0f0f0; }
 .mono .inset { stroke: #000; }

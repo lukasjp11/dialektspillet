@@ -6,8 +6,8 @@ The [MIT licence](LICENSE) is for the code only. The recordings, the texts, the 
 |---|---|---|---|
 | Recordings | `public/lyd/` | Peter Skautrup Centret and dialekt.dk | Owned by the archives. Not under the MIT licence |
 | Sentences and translations | `public/data/phrases.js` | Peter Skautrup Centret and dialekt.dk | Owned by the archives. Not under the MIT licence |
-| Coast | `public/js/map-data.js` | EuroGeographics, from Eurostat GISCO | Not for commercial use. The copyright notice must be visible |
-| Parishes in each herred | `tools/sogne.csv`, `public/js/map-data.js` | Danish Wikipedia | CC BY-SA |
+| Coast | `public/js/map-data.js` | EuroGeographics, from Eurostat GISCO | Not for commercial use. The copyright notice is at the bottom right of each map |
+| Parishes in each herred | `tools/sogne.csv`, `public/js/map-data.js` | Authors of Danish Wikipedia | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Positions of the parishes | `tools/sogne.csv`, `public/js/map-data.js` | Wikidata | CC0 |
 | QR code library | `public/js/vendor/qrcode.js` | Kazuhiko Arase | MIT |
 | Andika font | `public/fonts/andika-*` | SIL International | SIL Open Font License |
@@ -33,6 +33,8 @@ If you want to use the recordings in your own project, ask the archives.
 © EuroGeographics for the administrative boundaries
 
 The coast comes from [Eurostat GISCO](https://ec.europa.eu/eurostat/web/gisco/geodata). The areas are calculated from the parishes in [Danish Wikipedia](https://da.wikipedia.org/) and their positions in [Wikidata](https://www.wikidata.org/), so the borders are approximate.
+
+I collected the parishes of each herred from the articles about the herreder in Danish Wikipedia, and I put them together in one list. The list in `tools/sogne.csv` and the areas that I made from it have the same licence, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## No money
 

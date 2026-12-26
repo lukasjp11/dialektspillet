@@ -109,5 +109,8 @@
   const built = {};
   const level = (key) => (built[key] ||= build(key));
 
-  window.DKMap = { LEVELS, STANDARD, level, project, unproject, distance, width, height };
+  // Eurostat asks for this text on each map that uses the coast.
+  const credit = '<p class="credit" lang="en">© EuroGeographics for the administrative boundaries</p>';
+
+  window.DKMap = { credit, LEVELS, STANDARD, level, project, unproject, distance, width, height };
 })();
