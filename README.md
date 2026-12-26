@@ -6,15 +6,13 @@ A map game about Danish dialects. You hear a short clip of a person who speaks a
 
 **[Play the game](https://dialektspillet.pages.dev)** (in Danish, for 1 to 12 players)
 
-![The big screen shows a sentence in dialect, and the phone shows a map with a pin](.github/images/question.webp)
-
 ![The big screen shows the answer and all the pins, and the phone shows the points](.github/images/answer.webp)
 
 One big screen shows the game: a computer, a TV or a projector. Each player uses a phone. You do not install anything.
 
 I made the game for fun. It is free, it has no ads, and I do not earn money from it.
 
-The game has 4 sets with 10 clips each. **Do not open `public/data/phrases.js` if you want to play. It contains the answers.** The pictures are from the test game.
+The game has 4 sets with 10 clips each. **Do not open `public/data/phrases.js` if you want to play. It contains the answers.** The picture is from the test game.
 
 ## Play
 
