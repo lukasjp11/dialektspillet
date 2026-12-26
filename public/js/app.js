@@ -41,7 +41,7 @@
   let M;                   // The map of the level.
   let shown = '';          // Which screen is on the board now. A new one gets the animations.
   let changedAt = 0;
-  let infoOpen = false;
+  let note = null;         // The note on top of the classroom: { el, action, at }.
   let drawnPins = {};
   let loading = null;      // The recording that is on its way.
   let line = null;         // The connection to the room.
@@ -50,6 +50,7 @@
   let roster = [];         // The players as the room knows them.
   let told = '';           // The last screen that the room got.
   let allReady = 0;
+  const late = new Set();  // The players who came while the board showed the answer.
 
   function fresh(keep = {}) {
     const played = keep.played || [];
@@ -149,6 +150,7 @@
     },
     next() {
       stopSound();
+      late.clear();
       if (state.pos + 1 >= state.order.length) end();
       else set({ pos: state.pos + 1, stage: 'phrase', team: 0, ends: 0 });
     },
@@ -157,7 +159,8 @@
     again() { if (state.view === 'end') set({ ...fresh(state), view: state.room ? 'lobby' : 'teams' }); },
     sound() { playSound(); },
     info() { openInfo(); },
-    closeInfo() { closeInfo(); },
+    invite() { openInvite(); },
+    closeNote() { closeNote(); },
     replay() { replay(); },
     fullscreen() {
       if (document.fullscreenElement) document.exitFullscreen();
@@ -300,7 +303,7 @@
       const played = state.played.includes(i);
       return `<button type="button"${played ? ' class="played"' : ''} data-action="pack" data-n="${i}" aria-pressed="${i === state.pack}" aria-label="Sæt ${i + 1}, ${ids.length} klip${played ? ', spillet' : ''}">Sæt<b>${i + 1}</b><span class="clips">${'<i></i>'.repeat(ids.length)}</span></button>`;
     }).join('');
-    return `<h1 class="title"><img class="rise" style="--d:.2s" src="logo/logo-on-dark.svg" width="446" height="156" alt="Dialektspillet"></h1>
+    return `<h1 class="title"><img class="rise" style="--d:.2s" src="logo/logo-on-dark.svg" width="415" height="156" alt="Dialektspillet"></h1>
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
       ${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="packs rise" style="--d:.5s" role="group" aria-label="Sæt">${packs}</div>`}
       <div class="setup large">
@@ -414,14 +417,15 @@
   const CORNERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
 
   function linksFor(name) {
+    const invite = state.room ? link('invite', 'Flere spillere') : '';
     if (name === 'start') {
       return `<button type="button" class="link" data-action="fullscreen">${CORNERS}<span>Fuld skærm</span></button>`;
     }
     if (name === 'lobby') return link('setup', 'Tilbage') + link('paper', 'Spil uden telefoner');
     if (name === 'teams') return `${link('setup', 'Tilbage')}<a class="link" href="kort.html${location.search}">${PRINTER}<span>Print kortene</span></a>`;
-    if (name === 'phrase') return link('finish', 'Stop spil');
+    if (name === 'phrase') return invite + link('finish', 'Stop spil');
     if (name === 'pins') return link('back', 'Tilbage') + link('finish', 'Stop spil');
-    if (name === 'answer' && state.room) return link('finish', 'Stop spil');
+    if (name === 'answer' && state.room) return invite + link('finish', 'Stop spil');
     if (name === 'answer') return link('fix', solo() ? 'Ret nålen' : 'Ret nålene') + link('finish', 'Stop spil');
     return state.done.length < state.order.length ? link('resume', 'Fortsæt spillet') : '';
   }
@@ -575,7 +579,9 @@
     if (state.view === 'play' || state.view === 'end') {
       // A player who leaves keeps the points. A new player comes last.
       state.players = state.players.map((p) => (inRoster(p) ? player(inRoster(p)) : p));
-      state.players.push(...roster.filter((r) => !state.players.some((p) => p.id === r.id)).map(player));
+      const added = roster.filter((r) => !state.players.some((p) => p.id === r.id)).map(player);
+      if (scene() === 'answer') added.forEach((p) => late.add(p.id));
+      state.players.push(...added);
     } else {
       state.players = roster.map(player);
     }
@@ -594,7 +600,7 @@
   function waitForAll(of) {
     clearTimeout(allReady);
     const here = roster.filter((r) => r.online);
-    if (scene() !== 'phrase' || of !== round() || !here.length || !here.every((r) => r.locked)) return;
+    if (note || scene() !== 'phrase' || of !== round() || !here.length || !here.every((r) => r.locked)) return;
     allReady = setTimeout(() => { if (scene() === 'phrase' && of === round()) actions.reveal(); }, 1500);
   }
 
@@ -604,9 +610,12 @@
     if (!view || !state.room) return;
     if (state.view === 'lobby') view.querySelector('.names').innerHTML = nameList();
     const ready = view.querySelector('.ready');
-    if (ready) {
+    if (ready && ready.children.length !== state.players.length) {
+      // One more name can need one more line, so the board is made again without the handwriting.
+      showView('phrase', false);
+      updatePlayer();
+    } else if (ready) {
       ready.innerHTML = readyList();
-      ready.classList.toggle('many', many());
     }
     go.disabled = !primary()[2];
   }
@@ -621,7 +630,7 @@
     if (state.view !== 'play') return { phase: 'lobby' };
     if (state.stage !== 'answer') return { phase: 'guess', round: round(), level: state.level };
     const p = phrase(), hits = answerZones(M, p), pins = pinsOf(p.id);
-    const rows = results(p.id).map((r) => {
+    const rows = results(p.id).filter((r) => !late.has(state.players[r.player].id)).map((r) => {
       const { id, name, color } = state.players[r.player], at = pins[r.player];
       return { id, name, color, points: r.points, ...(at && { at, to: r.to?.map((n) => Math.round(n * 10) / 10) ?? null, km: r.to ? Math.round(r.km) : null }) };
     });
@@ -634,6 +643,14 @@
     if (text !== told && line.send({ t: 'show', screen })) told = text;
   }
 
+  /* A square of the QR code. Squares that touch are one shape, so only a corner without a neighbour is round. */
+  function square(x, y, left, right, up, down) {
+    const r = 0.3, over = 0.02;     // The squares lie a little over each other, so that no light line shows between them.
+    const x0 = x - (left ? over : 0), x1 = x + 1 + (right ? over : 0), y0 = y - (up ? over : 0), y1 = y + 1 + (down ? over : 0);
+    const a = left || up ? 0 : r, b = right || up ? 0 : r, c = right || down ? 0 : r, d = left || down ? 0 : r;
+    return `M${x0 + a} ${y0}H${x1 - b}Q${x1} ${y0} ${x1} ${y0 + b}V${y1 - c}Q${x1} ${y1} ${x1 - c} ${y1}H${x0 + d}Q${x0} ${y1} ${x0} ${y1 - d}V${y0 + a}Q${x0} ${y0} ${x0 + a} ${y0}z`;
+  }
+
   function drawPoster(code) {
     const address = `${location.host}${location.pathname.replace(/[^/]*$/, '')}deltag`;
     const qr = window.qrcode(0, 'M');
@@ -641,18 +658,19 @@
     qr.make();
     const n = qr.getModuleCount(), eyes = [[0, 0], [n - 7, 0], [0, n - 7]];
     const inEye = (x, y) => eyes.some(([ex, ey]) => x >= ex && x < ex + 7 && y >= ey && y < ey + 7);
+    const dark = (x, y) => x >= 0 && y >= 0 && x < n && y < n && !inEye(x, y) && qr.isDark(y, x);
     let dots = '';
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x) && !inEye(x, y)) dots += `<rect x="${x - 0.01}" y="${y - 0.01}" width="1.02" height="1.02" rx=".22"/>`;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (dark(x, y)) dots += square(x, y, dark(x - 1, y), dark(x + 1, y), dark(x, y - 1), dark(x, y + 1));
     // The corners stay almost square. Some phones cannot find a code with round corners.
     const corners = eyes.map(([x, y]) => `<rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx=".45" class="ring"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx=".35"/>`).join('');
-    $('.qr').innerHTML = `<svg viewBox="-3 -3 ${n + 6} ${n + 6}">${dots}${corners}</svg>`;
+    $('.qr').innerHTML = `<svg viewBox="-3 -3 ${n + 6} ${n + 6}"><path d="${dots}"/>${corners}</svg>`;
     $('.poster .code').textContent = code;
     $('.address').innerHTML = `Eller gå til <b>${esc(address)}</b>`;
   }
 
   setInterval(() => {
     const el = board.querySelector('.view:not(.leaving) .clock');
-    if (!el || scene() !== 'phrase') return;
+    if (!el || note || scene() !== 'phrase') return;
     const left = state.ends ? Math.max(0, Math.ceil((state.ends - Date.now()) / 1000)) : state.time;
     if (el.textContent !== String(left)) el.textContent = left;
     el.classList.toggle('last', left <= 10);
@@ -789,38 +807,66 @@
     if (again && !isNew) stage.querySelector(again)?.focus({ preventScroll: true });
   }
 
-  /* ---------- The info note ---------- */
+  /* ---------- The notes ---------- */
 
-  function openInfo() {
-    if (infoOpen) return;
-    infoOpen = true;
-    const note = document.createElement('div');
-    note.className = 'note-layer';
-    note.innerHTML = `<div class="shade" data-action="closeInfo"></div>
-      <div class="note" role="dialog" aria-modal="true" aria-labelledby="note-title">
+  /* action: the action of the button that opens the note. That button gets the focus back. */
+  function openNote(action, name, content) {
+    if (note) return null;
+    const el = document.createElement('div');
+    el.className = `note-layer ${action}-note`;
+    el.innerHTML = `<div class="shade" data-action="closeNote"></div>
+      <div class="note" role="dialog" aria-modal="true" aria-label="${name}">
         <div class="rod"></div>
-        <div class="sheet-paper"><div>
-          <div class="note-top"><h2 id="note-title">Sådan spiller man</h2><button type="button" class="link" data-action="replay">Se igen</button><button type="button" class="close" data-action="closeInfo">Luk</button></div>
-          <ol>
-            <li>Lyt til optagelsen</li>
-            <li>Sæt en nål på kortet, på telefonen eller på et printet kort</li>
-            <li>Du får point baseret på dette:</li>
-          </ol>
-          <div class="film" aria-hidden="true"><video muted playsinline></video>
-            <b class="radius">${LEVELS[STANDARD].name}: ${LEVELS[STANDARD].within} km</b>
-            <p class="within">${Object.entries(LEVELS).map(([key, l]) => `<span${key === state.level ? ' class="mine"' : ''}>${l.name} <b>${l.within} km</b></span>`).join('')}</p>
-          </div>
-          <dl class="unseen">
-            ${hitTypes().map(([text, points]) => `<div><dt>${text}</dt><dd>${points} point</dd></div>`).join('')}
-            <div><dt>Tættest af alle</dt><dd>+1 ekstra</dd></div>
-          </dl>
-        </div></div>
+        <div class="sheet-paper"><div>${content}</div></div>
         <div class="rod"></div>
       </div>`;
-    stage.append(note);
-    for (const el of stage.children) if (el !== note) el.inert = true;
-    note.querySelector('.close').focus({ preventScroll: true });
-    playVideo(note.querySelector('video'));
+    stage.append(el);
+    for (const other of stage.children) if (other !== el) other.inert = true;
+    el.querySelector('.close').focus({ preventScroll: true });
+    note = { el, action, at: Date.now() };
+    clearTimeout(allReady);
+    return el;
+  }
+
+  function closeNote() {
+    if (!note) return;
+    const { el, action, at } = note;
+    note = null;
+    el.remove();
+    for (const other of stage.children) other.inert = false;
+    stage.querySelector(`.board .view:not(.leaving) [data-action="${action}"], .links [data-action="${action}"]`)?.focus({ preventScroll: true });
+    // The round waited for the note.
+    if (state.ends) {
+      state.ends += Date.now() - at;
+      save();
+    }
+    waitForAll(round());
+  }
+
+  /* A player can come when the game has started. */
+  function openInvite() {
+    const el = openNote('invite', 'Flere spillere', `${$('.code-paper').innerHTML}<p class="address"></p><button type="button" class="close" data-action="closeNote">Luk</button>`);
+    if (el) el.querySelector('.address').textContent = $('.poster .address b').textContent;
+  }
+
+  function openInfo() {
+    const el = openNote('info', 'Sådan spiller man', `
+      <div class="note-top"><h2>Sådan spiller man</h2><button type="button" class="link" data-action="replay">Se igen</button><button type="button" class="close" data-action="closeNote">Luk</button></div>
+      <ol>
+        <li>Lyt til optagelsen</li>
+        <li>Sæt en nål på kortet, på telefonen eller på et printet kort</li>
+        <li>Du får point baseret på dette:</li>
+      </ol>
+      <div class="film" aria-hidden="true"><video muted playsinline></video>
+        <b class="radius">${LEVELS[STANDARD].name}: ${LEVELS[STANDARD].within} km</b>
+        <p class="within">${Object.entries(LEVELS).map(([key, l]) => `<span${key === state.level ? ' class="mine"' : ''}>${l.name} <b>${l.within} km</b></span>`).join('')}</p>
+      </div>
+      <dl class="unseen">
+        ${hitTypes().map(([text, points]) => `<div><dt>${text}</dt><dd>${points} point</dd></div>`).join('')}
+        <div><dt>Tættest af alle</dt><dd>+1 ekstra</dd></div>
+      </dl>
+    `);
+    if (el) playVideo(el.querySelector('video'));
   }
 
   /* The last picture of the video shows all the points, so it is enough when the video cannot play. */
@@ -847,15 +893,6 @@
     if (!video.src) video.src = await window.Sound.source('video/point.mp4').catch(() => '');
     video.currentTime = 0;
     video.play().catch(() => {});
-  }
-
-  function closeInfo() {
-    const note = $('.note-layer');
-    if (!note) return;
-    infoOpen = false;
-    note.remove();
-    for (const el of stage.children) el.inert = false;
-    $('.view:not(.leaving) .info')?.focus({ preventScroll: true });
   }
 
   /* ---------- Events ---------- */
@@ -902,8 +939,8 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (infoOpen) {
-      if (e.key === 'Escape') closeInfo();
+    if (note) {
+      if (e.key === 'Escape') closeNote();
       return;
     }
     if (e.target.matches('input')) {

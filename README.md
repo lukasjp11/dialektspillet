@@ -24,6 +24,8 @@ The game has 4 sets with 10 clips each. **Do not open `public/data/phrases.js` i
 
 The phones show only the map. Tap to put the pin, pinch to zoom, and drag the pin to move it. You can also zoom the map with the answer. The TV shows the answer when all players have locked their pins, when the time is up, or when you click "Vis stedet". A phone that loses the connection comes back to the same place.
 
+A player can also come when the game has started. Click "Flere spillere" to show the QR code again. The round and the time wait until you close it.
+
 ### Printed maps
 
 Click "Spil uden telefoner", write the names of the teams and click "Print kortene". On this page you select the number of maps, the level, the colours, A4 or A3, the town names and the points. The printed maps must have the same level as the game.

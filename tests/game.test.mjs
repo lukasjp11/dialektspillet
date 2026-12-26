@@ -186,6 +186,48 @@ test('a phone with an open form follows the game, and a phone that leaves the pa
   assert.deepEqual(chrome.errors, []);
 });
 
+test('the host shows the code again, and the round waits for the new player', { timeout: 40000 }, async () => {
+  const tv = await openTv();
+  await tv.click('[data-action=time][data-n="45"]');
+  const ida = await joinPhone(tv.code, 'Ida');
+  await tv.until("document.querySelectorAll('.person').length === 1");
+  await forward(tv);
+  await tv.click('.player button');
+  await tv.until("Number(document.querySelector('.clock').textContent) < 45");
+  await ida.until("!document.querySelector('.guess').hidden");
+  await tv.click('[data-action=invite]');
+  assert.equal(await tv.run("document.querySelector('.invite-note .code').textContent"), tv.code);
+  assert.match(await tv.run("document.querySelector('.invite-note .address').textContent"), /\/deltag$/);
+  const left = await tv.run("document.querySelector('.clock').textContent");
+  await ida.tap(...await spot(ida, 10, 56));
+  await ida.click('.lock');
+  await sleep(2200);
+  assert.equal(await tv.run(SCENE), 'phrase', 'the round waits when the note is open');
+  assert.equal(await tv.run("document.querySelector('.clock').textContent"), left, 'the time waits when the note is open');
+  const late = await chrome.page(`${SITE}/deltag?${tv.code}`, { width: 390, height: 844, phone: true });
+  await late.until("document.querySelector('#name')");
+  await late.run("(() => { const i = document.querySelector('#name'); i.value = 'Sen'; i.dispatchEvent(new Event('input', { bubbles: true })); })()");
+  await late.click('.button');
+  await late.until("!document.querySelector('.guess').hidden");
+  await tv.until("document.querySelectorAll('.ready .score').length === 2");
+  await tv.click('.invite-note .close');
+  assert.equal(await tv.run("document.querySelector('.note-layer') === null && document.activeElement.dataset.action"), 'invite');
+  await late.tap(...await spot(late, 10, 56));
+  await late.click('.lock');
+  await tv.until(`${SCENE} === 'answer'`);
+
+  const last = await chrome.page(`${SITE}/deltag?${tv.code}`, { width: 390, height: 844, phone: true });
+  await last.until("document.querySelector('#name')");
+  await last.run("(() => { const i = document.querySelector('#name'); i.value = 'Bo'; i.dispatchEvent(new Event('input', { bubbles: true })); })()");
+  await last.click('.button');
+  await tv.until(`${STATE}.players.length === 3`);
+  await sleep(300);
+  assert.match(await last.run('document.body.innerText'), /Du er med fra næste klip/);
+  await forward(tv);
+  await last.until("!document.querySelector('.guess').hidden");
+  assert.deepEqual(chrome.errors, []);
+});
+
 test('the timer ends the round, and printed maps close the room', { timeout: 40000 }, async () => {
   const tv = await openTv();
   const ida = await joinPhone(tv.code, 'Ida');
