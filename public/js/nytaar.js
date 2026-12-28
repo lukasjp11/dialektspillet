@@ -110,7 +110,7 @@
     const wire = Array.from({ length: arcs }, (_, i) => `M${-20 + i * wide} 214q${wide / 2} 92 ${wide} 0`).join('');
     const lamps = Array.from({ length: clips }, (_, i) => {
       const x = 22 + i * 806 / Math.max(1, clips - 1), y = at(x), color = LAMPS[i % LAMPS.length];
-      return `<g class="lamp" style="--d:${(1.2 + i * 0.09).toFixed(2)}s;--c:${color}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle class="glow" cy="15" r="17"/><path class="glass-lamp" d="M-4 6h8q5 6 4 11a8 8 0 0 1-16 0q-1-5 4-11z"/><path class="cap" d="M-4 0h8v7h-8z"/></g>`;
+      return `<g class="lamp" style="--d:${(1.2 + i * 0.09).toFixed(2)}s;--shimmer:${(2.2 + i * 0.09).toFixed(1)}s;--c:${color}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle class="glow" cy="15" r="17"/><path class="glass-lamp" d="M-4 6h8q5 6 4 11a8 8 0 0 1-16 0q-1-5 4-11z"/><path class="cap" d="M-4 0h8v7h-8z"/></g>`;
     }).join('');
     return `<svg class="sparks" viewBox="0 0 850 770" aria-hidden="true">${chalk(676, 104, 14, 64, 20, '#F29CB0', 1.1)}${chalk(548, 58, 8, 30, 14, '#8FB4F5', 1.5)}${chalk(590, 164, 6, 24, 10, '#F3A65B', 1.8)}${chalk(520, 128, 4, 14, 8, WHITE, 2)}</svg>
       <svg class="string" viewBox="0 0 850 770" aria-hidden="true"><path class="wire" d="${wire}"/>${lamps}</svg>
@@ -228,7 +228,10 @@
   }
 
   function stop() {
-    live?.canvas.remove();
+    if (!live) return;
+    live.canvas.remove();
+    // A canvas keeps its memory until the browser cleans up. A size of 0 gives it back now.
+    live.canvas.width = live.canvas.height = 0;
     live = null;
   }
 

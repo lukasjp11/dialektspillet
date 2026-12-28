@@ -41,7 +41,11 @@
 .night .stars { transform: translate(var(--side), var(--above)); }
 /* The town stands on the bottom of the screen. */
 .night .town { transform: translate(var(--side), calc(2 * var(--above))); }
-.star { animation: blink 4s ease-in-out var(--d) infinite alternate; }
+/*
+ * These animations never stop. Without steps, the browser draws the screen 60 or 120 times each second for them.
+ * A star or a lamp has 10 steps each second and a bubble has 20. The delays are on the same steps, so all change together.
+ */
+.star { animation: blink 4s steps(10) var(--d) infinite alternate; }
 
 .year { position: absolute; left: 0; right: 10px; top: 358px; text-align: center; }
 .year .write { padding: 0 20px; color: var(--yellow); font: 400 124px/1.3 var(--hand); white-space: nowrap; }
@@ -52,7 +56,7 @@
 .glass-lamp { fill: var(--c); }
 .glow { fill: var(--c); opacity: .22; }
 .enter .glass-lamp { animation: light .35s ease-out var(--d) both; }
-.enter .glow { animation: glow .35s ease-out var(--d) both, shimmer 2.6s ease-in-out calc(var(--d) + 1s) infinite alternate; }
+.enter .glow { animation: glow .35s ease-out var(--d) both, shimmer 2.6s steps(26) var(--shimmer) infinite alternate; }
 .sparks { position: absolute; left: 0; top: 0; width: 850px; height: 770px; overflow: visible; fill: none; stroke-width: 4; stroke-linecap: round; pointer-events: none; }
 .sparks path { stroke-dasharray: 1; }
 .enter .sparks path { animation: trace .5s ease-out var(--d) both; }
@@ -63,7 +67,7 @@
 [data-scene="end"] .treat { transform: scale(1.15); }
 .glass { transform-box: fill-box; transform-origin: 50% 100%; }
 .glass .rim { fill: none; stroke: #F6F0DF; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.bubble { fill: #fff; animation: bubble 2s linear var(--d, 0s) infinite; }
+.bubble { fill: #fff; animation: bubble 2s steps(32) var(--d, 0s) infinite; }
 [data-scene="end"] .treat g:first-child > .glass { --tilt: 9deg; animation: toast 1.5s ease-in-out 1s 4; }
 [data-scene="end"] .treat g:nth-child(2) > .glass { --tilt: -9deg; animation: toast 1.5s ease-in-out 1s 4; }
 
@@ -76,8 +80,9 @@
 @keyframes light { from { fill: #33406B; } }
 @keyframes glow { from { opacity: 0; } }
 @keyframes shimmer { from { opacity: .22; } to { opacity: .07; } }
-@keyframes blink { from { opacity: .25; } to { opacity: .95; } }
-@keyframes bubble { from { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(-10px); } }
+/* Four parts of 10 steps: slow, fast, fast, slow. */
+@keyframes blink { from { opacity: .25; } 25% { opacity: .34; } 50% { opacity: .6; } 75% { opacity: .86; } to { opacity: .95; } }
+@keyframes bubble { from { opacity: 0; transform: translateY(0); animation-timing-function: steps(8); } 20% { opacity: 1; } to { opacity: 0; transform: translateY(-10px); } }
 @keyframes toast { 0%, 100% { transform: rotate(0); } 45%, 55% { transform: rotate(var(--tilt)); } }
 
 /* ---------- The phone ---------- */
