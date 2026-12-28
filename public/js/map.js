@@ -104,7 +104,7 @@
         }
         return `${(middle[0] + dx * near).toFixed(1)} ${(middle[1] + dy * near).toFixed(1)}`;
       });
-      return `<path class="reach" d="M${edge.join('L')}Z"/>`;
+      return `<path class="reach" pathLength="1" d="M${edge.join('L')}Z"/>`;
     }
 
     // The school-map colours. Zones that touch get different colours.

@@ -11,16 +11,16 @@ after(() => { chrome?.stop(); server?.stop(); });
 const SCENE = "document.querySelector('.stage').dataset.scene";
 const STATE = "JSON.parse(localStorage.getItem('hvor-snakker-de-saadan-test'))";
 
-async function openTv() {
-  const tv = await chrome.page(`${SITE}/index.html?test`, { width: 1600, height: 900 });
+async function openTv(still = true) {
+  const tv = await chrome.page(`${SITE}/index.html?test`, { width: 1600, height: 900, still });
   await tv.until(`${SCENE} === 'start'`);
   await forward(tv);
   tv.code = await tv.until("!document.querySelector('.empty')?.textContent.includes('Ingen') && document.querySelector('.poster .code').textContent");
   return tv;
 }
 
-async function joinPhone(code, name, size = { width: 390, height: 844 }) {
-  const phone = await chrome.page(`${SITE}/deltag?${code}`, { ...size, phone: true });
+async function joinPhone(code, name, options) {
+  const phone = await chrome.page(`${SITE}/deltag?${code}`, { width: 390, height: 844, ...options, phone: true });
   await phone.until("document.querySelector('#name')");
   await phone.run(`(() => { const i = document.querySelector('#name'); i.value = ${JSON.stringify(name)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await phone.click('.button');
@@ -134,6 +134,47 @@ test('a full game: join, tap, zoom, drag, lock, answer, end and a new game', { t
   await ida.click('[data-action=again]');
   await tv.until(`${SCENE} === 'lobby' && document.querySelectorAll('.person').length === 2`);
   await mor.until("document.body.innerText.includes('Spillet starter snart')");
+  assert.deepEqual(chrome.errors, []);
+});
+
+test('the TV and the phone show the answer at the same time', { timeout: 45000 }, async () => {
+  const tv = await openTv(false);
+  const [mor, ida] = [await joinPhone(tv.code, 'Mor', { still: false }), await joinPhone(tv.code, 'Ida')];
+  await tv.until("document.querySelectorAll('.person').length === 2");
+  await forward(tv);
+  for (const [phone, lon] of [[mor, 10], [ida, 9]]) {
+    await phone.until("!document.querySelector('.guess').hidden");
+    await phone.tap(...await spot(phone, lon, 56));
+    await phone.until("!document.querySelector('.lock').hidden");
+  }
+  const watch = (parts) => `(() => {
+    window.seen = {};
+    const parts = ${JSON.stringify(parts)};
+    const look = () => {
+      for (const [name, part] of Object.entries(parts)) {
+        const all = [...document.querySelectorAll(part)];
+        if (!seen[name] && all.length && all.every((e) => getComputedStyle(e).opacity > 0.5)) seen[name] = Date.now();
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  })()`;
+  const phoneParts = { place: '.small-map .target', pins: '.small-map .pin', distance: '.result .far', points: '.result .points' };
+  await tv.run(watch({ place: '.overlay .target', pins: '.pale .overlay .pin', distance: '.standing .away', points: '.standing .sum' }));
+  await Promise.all([mor, ida].map((phone) => phone.run(watch(phoneParts))));
+  await Promise.all([mor, ida].map((phone) => phone.click('.lock')));
+  await tv.until('Boolean(seen.points)', 15000);
+  await sleep(600);
+  const board = await tv.run('seen');
+  assert.ok(board.points - board.place > 2000, 'the points come after the place');
+  for (const phone of [mor, ida]) {
+    const hand = await phone.run('seen');
+    for (const part of Object.keys(phoneParts)) assert.ok(Math.abs(hand[part] - board[part]) < 500, `${part}: the phone is ${hand[part] - board[part]} ms after the TV`);
+  }
+
+  await ida.cdp('Page.reload');
+  const shown = await ida.until("document.querySelector('.points') && getComputedStyle(document.querySelector('.points')).opacity");
+  assert.equal(shown, '1', 'a phone that comes back does not wait');
   assert.deepEqual(chrome.errors, []);
 });
 

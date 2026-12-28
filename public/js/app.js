@@ -17,7 +17,8 @@
   const CIRCLE = [13.4, 18.65];  // Seconds. The video shows a circle of CIRCLE_KM.
   const CIRCLE_KM = 50;
   // Seconds after the answer comes. All players see the place before they look for their own pin.
-  const SHOW = { place: 0.6, reach: 1, pins: 1.8, rays: 2.2, distance: 2.7, points: 3 };
+  const SHOW = { place: 0.6, reach: 1.3, pins: 2.1 };
+  const WIPE = 420;             // Milliseconds. Keep it equal to the time of the animation "wipe".
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /*
@@ -34,8 +35,8 @@
     end: { board: [44, 36, 1512, 740], map: 'none', ledge: [80, 776, 500, 100], go: [1196, 802, 360], links: [44, 822, 220] }
   };
   const MAPS = {
-    side: { rod: [981, 74, 560], paper: [991, 92, 540, 667], inner: [2, 8, 536, 651] },
-    big: { rod: [784, 66, 662], paper: [794, 84, 642, 780], inner: [8, 8, 626, 764] }
+    side: { rod: [981, 74, 560], paper: [991, 92, 540, 667], inner: [14, 14, 512, 626] },
+    big: { rod: [784, 66, 662], paper: [794, 84, 642, 780], inner: [15, 15, 612, 748] }
   };
 
   const app = document.getElementById('app');
@@ -109,6 +110,13 @@
   const crowd = () => names().length > CROWD;
   const size = () => (crowd() ? ' many crowd' : many() ? ' many' : '');
   const solo = () => names().length === 1;
+  /* The pins land one after another. The lines, the distances and the points wait for the last pin. */
+  const pinStep = () => (many() ? 0.07 : 0.24);
+  const pinAt = (i) => SHOW.pins + i * pinStep();
+  function times() {
+    const last = pinAt(names().length - 1);
+    return { ...SHOW, step: pinStep(), rays: last + 0.4, distance: last + 0.9, points: last + 1.2, sum: last + 1.7 };
+  }
   const teamName = (i) => `Hold ${i + 1}`;
   const pinsOf = (id) => state.pins[id] || {};
   const scene = () => (state.view === 'play' ? state.stage : state.view);
@@ -336,10 +344,25 @@
   const isOnline = (p) => Boolean(inRoster(p)?.online);
 
   /* Who has locked the pin. The board does not show where the pins are. */
-  const TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 13.2l5 5.6L19.8 5.2"/></svg>';
+  const TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4.5 13.2l5 5.6L19.8 5.2"/></svg>';
+  const readyRow = (p, i) => `<div class="score${inRoster(p)?.locked ? '' : ' waiting'}">${badge(i)}<span class="name">${esc(p.name)}</span>${TICK}</div>`;
+  let readyRows = [];
 
   function readyList() {
-    return state.players.map((p, i) => `<div class="score${inRoster(p)?.locked ? '' : ' waiting'}">${badge(i)}<span class="name">${esc(p.name)}</span>${TICK}</div>`).join('');
+    readyRows = state.players.map(readyRow);
+    return readyRows.join('');
+  }
+
+  /* Only a row that is different is made again, so that a new tick is drawn to its end when other players move their pins. */
+  function refreshReady(list) {
+    const before = readyRows;
+    readyList();
+    readyRows.forEach((row, i) => {
+      if (row === before[i]) return;
+      const waited = list.children[i].matches('.waiting');
+      list.children[i].outerHTML = row;
+      list.children[i].classList.toggle('fresh', waited && !list.children[i].matches('.waiting'));
+    });
   }
 
   function teamsView() {
@@ -379,9 +402,10 @@
   function answerView(p) {
     const list = results(p.id);
     const ranked = scores().map((sum, i) => ({ sum, i, far: list[i].km })).sort((a, b) => b.sum - a.sum || (a.far === b.far ? 0 : a.far - b.far));
-    const gain = (n) => (n ? `<b class="gain pop" style="--d:${SHOW.points}s">+${n}</b>` : '');
-    const away = ({ km: far, to, closest }) => `<span class="away${closest ? ' closest' : ''} pop" style="--d:${SHOW.distance}s">${far === Infinity ? 'Ingen nål' : to ? km(far) : 'I området'}</span>`;
-    const rows = ranked.map(({ sum, i }, n) => `<li class="rise" style="--d:${(0.9 + n * 0.07).toFixed(2)}s">${badge(i)}<span class="entry"><span class="name">${esc(names()[i])}</span>${away(list[i])}</span>${total(sum, crowd() ? gain(list[i].points) : tally(sum, list[i].points, SHOW.points), SHOW.points + 0.5)}</li>`).join('');
+    const { distance, points, sum: sumAt } = times();
+    const gain = (n) => (n ? `<b class="gain pop" style="--d:${points.toFixed(2)}s">+${n}</b>` : '');
+    const away = ({ km: far, to, closest }) => `<span class="away${closest ? ' closest' : ''} pop" style="--d:${distance.toFixed(2)}s">${far === Infinity ? 'Ingen nål' : to ? km(far) : 'I området'}</span>`;
+    const rows = ranked.map(({ sum, i }, n) => `<li class="rise" style="--d:${(0.9 + n * 0.07).toFixed(2)}s">${badge(i)}<span class="entry"><span class="name">${esc(names()[i])}</span>${away(list[i])}</span>${total(sum, crowd() ? gain(list[i].points) : tally(sum, list[i].points, points), sumAt.toFixed(2))}</li>`).join('');
     return `<button type="button" class="info rise" style="--d:1.2s" data-action="story" aria-label="Om klippet">i</button>
       <div class="place"><h1 class="fit"><span class="write" style="--d:.45s">${esc(p.sted)}</span></h1><p class="region rise" style="--d:.7s">${esc(p.egn)}</p></div>
       <ol class="standing${size()}" style="--rows:${crowd() ? Math.ceil(ranked.length / 2) : ranked.length}">${rows}</ol>`;
@@ -457,7 +481,7 @@
     </div>
     <div class="board"></div>
     <p class="offline" role="status" hidden>Forbindelsen er væk. Prøver igen …</p>
-    <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i><i class="eraser"></i><i class="dust"></i><i class="chalk pink"></i></div>
+    <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i><i class="eraser"></i><i class="chalk pink"></i></div>
     <nav class="links"></nav>
     <button type="button" class="go"></button>
     <div class="volume">${speaker(true)}<input type="range" min="0" max="1" step="0.01" aria-label="Lydstyrke">${speaker(false)}</div>
@@ -636,7 +660,7 @@
       showView('phrase', false);
       updatePlayer();
     } else if (ready) {
-      ready.innerHTML = readyList();
+      refreshReady(ready);
     }
     go.disabled = !primary()[2];
   }
@@ -655,7 +679,7 @@
       const { id, name, color } = state.players[r.player], at = pins[r.player];
       return { id, name, color, points: r.points, ...(at && { at, to: r.to?.map((n) => Math.round(n * 10) / 10) ?? null, km: r.to ? Math.round(r.km) : null }) };
     });
-    return { phase: 'answer', round: round(), level: state.level, place: p.sted, hits, near: neighbours(M, hits), spot: p.omraade ? null : project([p.lon, p.lat]), rows };
+    return { phase: 'answer', round: round(), level: state.level, place: p.sted, hits, near: neighbours(M, hits), times: calm.matches ? null : times(), spot: p.omraade ? null : project([p.lon, p.lat]), rows };
   }
 
   function tellPhones() {
@@ -709,7 +733,7 @@
       if (!isNew || calm.matches) return old.remove();
       old.classList.add('leaving');
       old.inert = true;
-      setTimeout(() => old.remove(), 260);
+      setTimeout(() => old.remove(), WIPE);
     });
     board.append(view);
     tidy(view);
@@ -767,11 +791,11 @@
     const still = calm.matches;
     const rays = pins.map((q) => ({ ...q, to: list[q.i].to })).filter((q) => q.to);
     overlay.innerHTML =
-      `<g class="pop" style="--d:${SHOW.reach}s">${M.reach(spot, hits)}</g>` +
+      `<g style="--d:${SHOW.reach}s">${M.reach(spot, hits)}</g>` +
       rays.map((q) => `<line class="ray" data-i="${q.i}" x1="${q.x}" y1="${q.y}" x2="${still ? q.to[0] : q.x}" y2="${still ? q.to[1] : q.y}"/>`).join('') +
       (spot ? `<g transform="translate(${spot[0]} ${spot[1]})"><g class="target pop" style="--d:${SHOW.place}s"><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g><circle class="pulse" r="9"/></g>` : '') +
-      pins.map((q) => marker(colorOf(q.i), markOf(q.i), q.x, q.y, { drop: true, delay: SHOW.pins })).join('');
-    if (!still) grow(rays.map((q) => ({ el: overlay.querySelector(`.ray[data-i="${q.i}"]`), x1: q.x, y1: q.y, x2: q.to[0], y2: q.to[1] })), SHOW.rays * 1000, 700);
+      pins.map((q) => marker(colorOf(q.i), markOf(q.i), q.x, q.y, { drop: true, delay: pinAt(q.i).toFixed(2) })).join('');
+    if (!still) grow(rays.map((q) => ({ el: overlay.querySelector(`.ray[data-i="${q.i}"]`), x1: q.x, y1: q.y, x2: q.to[0], y2: q.to[1] })), times().rays * 1000, 700);
     drawnPins = {};
   }
 

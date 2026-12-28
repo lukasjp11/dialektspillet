@@ -12,9 +12,13 @@
 
   function marker(color, mark, x, y, { drop = false, delay = 0, own = false, scale = 1 } = {}) {
     return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale})"><g class="pin${drop ? ' drop' : ''}${own ? ' own' : ''}"${delay ? ` style="--d:${delay}s"` : ''}>
+      <ellipse class="shade" cx="2.6" cy=".6" rx="4" ry="1.2"/>
       <path class="needle" d="M0 0L1.6 -10"/>
-      <circle class="head" cx="2.6" cy="-15.6" r="7.7" fill="${COLORS[color]}"/>
-      <text x="2.6" y="-15.4" dy=".35em" fill="${INK[color]}">${esc(mark)}</text>
+      <circle cx="2.6" cy="-15.6" r="7.7" fill="${COLORS[color]}"/>
+      <path class="shade" d="M10.3 -15.6A7.7 7.7 0 0 1 -4.4 -12.4A8.6 8.6 0 0 0 9.4 -19.2A7.7 7.7 0 0 1 10.3 -15.6Z"/>
+      <circle class="edge" cx="2.6" cy="-15.6" r="7.5"/>
+      <path class="shine" d="M-3.1 -17.2A6 6 0 0 1 .2 -20.9"/>
+      <text x="2.6" y="-15.3" dy=".35em" fill="${INK[color]}">${esc(mark)}</text>
     </g></g>`;
   }
 

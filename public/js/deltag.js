@@ -21,6 +21,7 @@
   let guess = { round: null, at: null, locked: false };
   let waiting = false;       // The room has not confirmed the last change of the pin.
   let shown = '';
+  let began = -Infinity;     // When the answer came, if this phone was in the round. The phone then waits for the TV.
 
   function load() {
     let s = {};
@@ -53,6 +54,7 @@
       hits: list(screen?.hits).filter(Number.isInteger),
       near: list(screen?.near).filter(Number.isInteger),
       spot: point(screen?.spot),
+      times: Object.fromEntries(['place', 'reach', 'pins', 'step', 'rays', 'distance', 'sum'].map((k) => [k, Math.min(10, Math.max(0, number(screen?.times?.[k])))])),
       rows: list(screen?.rows).slice(0, 40).map((r) => ({
         id: String(r?.id), name: String(r?.name), color: COLORS[r?.color] ? Number(r.color) : 0,
         points: number(r?.points), sum: number(r?.sum), rank: number(r?.rank),
@@ -86,7 +88,11 @@
       return render();
     }
     const first = !last || !offline.hidden;
+    const before = last?.screen;
     last = { ...message, screen: check(message.screen) };
+    if (last.screen.phase !== before?.phase || last.screen.round !== before.round) {
+      began = last.screen.phase === 'answer' && before?.phase === 'guess' && before.round === last.screen.round ? performance.now() : -Infinity;
+    }
     used = message.used;
     me = message.me || null;
     form.error = message.full ? FULL : '';
@@ -142,11 +148,15 @@
     </div>`;
   }
 
-  function answerView({ place, rows }) {
+  /* The seconds until a part of the answer comes. The view can be made again at any time, and then the animation continues. */
+  const until = (time) => Math.max(-9, time - (performance.now() - began) / 1000);
+  const late = (time) => `style="--d:${until(time).toFixed(2)}s"`;
+
+  function answerView({ place, rows, times }) {
     const mine = rows.find((r) => r.id === me.id);
     const far = !mine ? 'Du er med fra næste klip' : mine.km === undefined ? 'Du satte ingen nål' : mine.km === null ? 'Inden for området' : `${mine.km.toLocaleString('da-DK')} km væk`;
     return `<div class="answer">
-      <div class="result"><div><h1>${esc(place)}</h1><p class="far">${far}</p></div>${mine ? `<p class="points">${mine.points ? '+' : ''}${points(mine.points)}</p>` : ''}</div>
+      <div class="result"><div><h1 class="late" ${late(times.place)}>${esc(place)}</h1><p class="far late" ${late(times.distance)}>${far}</p></div>${mine ? `<p class="points late" ${late(times.sum)}>${mine.points ? '+' : ''}${points(mine.points)}</p>` : ''}</div>
       <div class="small-map">${window.DKMap.credit}</div>
     </div>`;
   }
@@ -338,17 +348,17 @@
 
   /* ---------- The answer ---------- */
 
-  function drawAnswer({ level, hits, near, spot, rows }) {
+  function drawAnswer({ level, hits, near, spot, rows, times }) {
     // Your own pin comes last, so that it is on top.
-    const list = rows.filter((r) => r.at).sort((a, b) => (a.id === me.id) - (b.id === me.id)).map((r) => ({ ...r, xy: project(r.at) }));
+    const list = rows.map((r, i) => ({ ...r, time: times.pins + i * times.step })).filter((r) => r.at).sort((a, b) => (a.id === me.id) - (b.id === me.id)).map((r) => ({ ...r, xy: project(r.at) }));
     const line = window.DKMap.level(level).reach(spot, hits);
     let before = 0;
     const view = zoomMap(panel.querySelector('.small-map'), {
       paint: (u) =>
-        line +
-        list.filter((r) => r.to).map((r) => `<line class="ray${r.id === me.id ? ' mine' : ''}" x1="${r.xy[0]}" y1="${r.xy[1]}" x2="${r.to[0]}" y2="${r.to[1]}"/>`).join('') +
-        (spot ? `<g transform="translate(${spot[0]} ${spot[1]}) scale(${u * 1.9})"><g class="target"><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g></g>` : '') +
-        list.map((r) => marker(r.color, initial(r.name), ...r.xy, { own: r.id === me.id, scale: u * (r.id === me.id ? 2.15 : 1.6) })).join(''),
+        `<g class="late" ${late(times.reach)}>${line}</g><g class="late" ${late(times.rays)}>` +
+        list.filter((r) => r.to).map((r) => `<line class="ray${r.id === me.id ? ' mine' : ''}" x1="${r.xy[0]}" y1="${r.xy[1]}" x2="${r.to[0]}" y2="${r.to[1]}"/>`).join('') + '</g>' +
+        (spot ? `<g transform="translate(${spot[0]} ${spot[1]}) scale(${u * 1.9})"><g class="target late" ${late(times.place)}><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g></g>` : '') +
+        list.map((r) => marker(r.color, initial(r.name), ...r.xy, { drop: true, delay: until(r.time).toFixed(2), own: r.id === me.id, scale: u * (r.id === me.id ? 2.15 : 1.6) })).join(''),
       // Two quick taps zoom in on that place, and out again.
       tap(point, x, y) {
         const twice = performance.now() - before < 350;
@@ -358,10 +368,13 @@
     });
     const map = view.show(level, 'Kort over Danmark med svaret og alle nåle. Knib for at zoome.');
     map.classList.add('pale');
-    map.querySelectorAll('.zone').forEach((z, i) => {
+    const colour = () => map.querySelectorAll('.zone').forEach((z, i) => {
       z.classList.toggle('hit', hits.includes(i));
       z.classList.toggle('near', near.includes(i));
     });
+    const wait = until(times.place);
+    if (wait > 0) setTimeout(colour, wait * 1000);
+    else colour();
   }
 
   /* ---------- The guess ---------- */
