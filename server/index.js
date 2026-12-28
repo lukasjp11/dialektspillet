@@ -2,10 +2,10 @@ import { DurableObject } from 'cloudflare:workers';
 import { enter } from './enter.js';
 
 const HOUR = 60 * 60 * 1000;
-const MOST_PLAYERS = 12;
-const COLORS = 12;
-const MOST_PHONES = 36;          // A player can have an old connection that has not ended.
-const MOST_CONNECTIONS = 60;
+const MOST_PLAYERS = 20;
+const COLORS = 20;
+const MOST_PHONES = 60;          // A player can have an old connection that has not ended.
+const MOST_CONNECTIONS = 90;
 const KEY = /^[\w-]{16,64}$/;
 
 /*

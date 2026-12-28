@@ -110,6 +110,9 @@ button.remove:hover { color: var(--yellow); }
 .names:has(.person:nth-child(9)) .name { font-size: 28px; }
 .names:has(.person:nth-child(9)) .badge { width: 42px; height: 42px; font-size: 25px; }
 .names:has(.person:nth-child(9)) .remove { width: 30px; font-size: 32px; }
+.names:has(.person:nth-child(13)) { gap: 5px 14px; }
+.names:has(.person:nth-child(13)) .person { height: 52px; }
+.names:has(.person:nth-child(13)) .badge { width: 38px; height: 38px; font-size: 23px; }
 .person.away { opacity: .45; }
 
 .poster { position: absolute; z-index: 1; left: 1041px; top: 74px; width: 440px; opacity: 0; visibility: hidden; transform: translateY(-26px); transition: opacity .3s ease, transform .5s ease, visibility .3s; }
@@ -187,6 +190,9 @@ button.remove:hover { color: var(--yellow); }
 .many .name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .many .marks { flex: none; gap: 7px; }
 .many .sum { font-size: 1.2em; }
+.scores.crowd { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 14px; margin-bottom: 18px; padding-top: 14px; font-size: 19px; }
+.scores.crowd .score { gap: 7px; }
+.scores.crowd .badge { width: 28px; height: 28px; font-size: 17px; }
 
 /* ---------- Pins ---------- */
 
@@ -212,6 +218,10 @@ button.remove:hover { color: var(--yellow); }
 .standing li { display: flex; align-items: center; gap: 24px; height: 108px; border-top: 3px solid var(--chalk-line); font-size: 42px; }
 .standing .badge { width: 60px; height: 60px; font-size: 37px; }
 .standing .name { flex: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standing .entry { flex: none; display: grid; min-width: 128px; }
+.standing .name { line-height: 1.15; }
+.standing .away { justify-self: start; color: var(--chalk-soft); font-size: 27px; line-height: 1.2; white-space: nowrap; }
+.standing .away.closest { color: var(--yellow); font-weight: 700; }
 .standing .marks { flex: 1; margin-left: 8px; }
 .standing .tally { display: block; width: auto; height: 56px; }
 .standing .draw { stroke: var(--yellow); }
@@ -220,9 +230,21 @@ button.remove:hover { color: var(--yellow); }
 .standing.many li { gap: 14px; height: var(--row); border-top-width: 2px; font-size: clamp(27px, calc(var(--row) * .42), 36px); }
 .standing.many .badge { width: min(48px, calc(var(--row) * .8)); height: min(48px, calc(var(--row) * .8)); font-size: min(30px, calc(var(--row) * .5)); }
 .standing.many .name { flex: none; max-width: 200px; }
+.standing.many .entry { display: flex; align-items: center; gap: 14px; }
+.standing.many .away { width: 90px; font-size: 20px; text-align: right; }
 .standing.many .marks { flex: 1; }
 .standing.many .tally { height: min(46px, calc(var(--row) * .72)); }
 .standing.many .sum { min-width: 50px; font-size: clamp(36px, calc(var(--row) * .56), 48px); }
+
+.standing.crowd { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), var(--row)); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+.standing.crowd li { gap: 9px; font-size: 24px; }
+.standing.crowd .badge { width: 34px; height: 34px; font-size: 20px; }
+.standing.crowd .entry { flex: 1; min-width: 0; gap: 8px; }
+.standing.crowd .name { flex: 1; min-width: 0; max-width: none; }
+.standing.crowd .away { flex: none; width: auto; font-size: 17px; }
+.standing.crowd .marks { flex: none; width: 30px; margin-left: 0; text-align: right; }
+.standing.crowd .gain { color: var(--yellow); }
+.standing.crowd .sum { min-width: 40px; font-size: 34px; }
 
 /* ---------- Winner ---------- */
 
@@ -295,22 +317,27 @@ button.remove:hover { color: var(--yellow); }
 .final.many .tally { height: 42px; }
 .final.many .sum { min-width: 56px; font-size: 44px; text-align: right; }
 
+.final.crowd li, .final.crowd li.first { font-size: 25px; gap: 14px; }
+.final.crowd .badge { width: 34px; height: 34px; font-size: 20px; }
+.final.crowd .tally { height: 28px; }
+.final.crowd .sum { font-size: 34px; }
+
 /* ---------- Movement ---------- */
 
 .enter .rise { animation: rise .5s ease-out var(--d, .3s) both; }
 .enter .write, .enter .word { display: inline-block; animation: write .9s cubic-bezier(.45, .05, .35, 1) var(--d, .3s) both; }
 .enter .word { animation-duration: .45s; }
-.view:not(.enter) .tally .draw { animation: none; }
+.view:not(.enter) .tally .draw, .view:not(.enter) .away, .view:not(.enter) .sum { animation: none; }
 .leaving { pointer-events: none; animation: fade-out .22s ease both; }
 .pop { transform-box: fill-box; transform-origin: center; animation: pop .45s var(--spring) var(--d, 0s) both; }
-.drop { animation: drop .5s var(--spring) both; }
+.drop { animation: drop .5s var(--spring) var(--d, 0s) both; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 @keyframes write { from { clip-path: inset(-20% 104% -20% -4%); } to { clip-path: inset(-20% -8% -20% -4%); } }
 @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 5% { opacity: 1; } to { stroke-dashoffset: 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(.3); } }
 @keyframes drop { from { opacity: 0; transform: translateY(-22px); } 40% { opacity: 1; } }
-@keyframes pulse { from { r: 9px; opacity: 1; } to { r: 30px; opacity: 0; } }
+@keyframes pulse { from { r: 5px; opacity: 1; } to { r: 30px; opacity: 0; } }
 @keyframes unroll { from { grid-template-rows: 0fr; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }

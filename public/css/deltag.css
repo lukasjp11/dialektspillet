@@ -28,7 +28,7 @@ h1 img { display: block; max-width: 100%; height: auto; }
 .sheet input.code::placeholder { font: 400 32px/1.4 var(--hand); letter-spacing: normal; text-transform: none; }
 .sheet input.code { font: 700 38px/1.4 var(--font); letter-spacing: .3em; text-transform: uppercase; }
 .pick { margin: 26px 0 0; padding: 0; border: 0; }
-.heads { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; max-width: 360px; margin-top: 10px; }
+.heads { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 11px; max-width: 360px; margin-top: 10px; }
 .heads button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: var(--c); }
 .heads button:disabled { opacity: .18; }
 .heads button[aria-pressed=true] { outline: 4px solid var(--yellow); outline-offset: 3px; }
@@ -75,6 +75,8 @@ h1 img { display: block; max-width: 100%; height: auto; }
 .result .far { color: var(--chalk-soft); }
 .small-map { flex: 1; min-height: 0; border-top: 5px solid var(--wood); }
 .small-map:not(.zoomed) .towns { display: none; }
+.small-map { background: #D5E3E8; }
+.small-map .reach { stroke-width: calc(var(--u) * 2px); }
 .small-map .ray { stroke-width: calc(var(--u) * 1.7px); stroke-dasharray: calc(var(--u) * 5px) calc(var(--u) * 3.5px); opacity: .5; }
 .small-map .ray.mine { stroke-width: calc(var(--u) * 3.4px); stroke-dasharray: none; opacity: 1; }
 

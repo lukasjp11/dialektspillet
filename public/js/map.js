@@ -7,7 +7,7 @@
   const { width, height, inset, towns } = window.MAP;
 
   // within: km. A pin this close gives a point, also outside the zones that count.
-  const LEVELS = { let: { name: 'Let', within: 75 }, normal: { name: 'Normal', within: 50 }, svaer: { name: 'Svær', within: 25 } };
+  const LEVELS = { let: { name: 'Let', within: 100 }, normal: { name: 'Normal', within: 75 }, svaer: { name: 'Svær', within: 50 } };
   const STANDARD = 'normal';
 
   function inInset(x, y) {
@@ -78,6 +78,35 @@
     const rings = (i) => zones[i].d.split('Z').filter(Boolean)
       .map((ring) => [...ring.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]));
 
+    /*
+     * The line around an answer. A pin inside it gives a point. Around an area, it follows the border.
+     * Bornholm has no line, because its box is smaller than the distance.
+     */
+    function reach(spot, hits) {
+      const points = spot ? [spot] : hits.flatMap(rings).flatMap((ring) => ring.flatMap(([x, y], i) => {
+        const [ex, ey] = ring[(i + 1) % ring.length], steps = Math.ceil(Math.hypot(ex - x, ey - y) / 2);
+        return Array.from({ length: steps }, (_, s) => [x + (ex - x) * s / steps, y + (ey - y) * s / steps]);
+      }));
+      if (!points.length || points.some(([x, y]) => inInset(x, y))) return '';
+      const middle = [0, 1].map((k) => points.reduce((sum, p) => sum + p[k], 0) / points.length);
+      const far = LEVELS[key].within;
+      // The map has the correct width only at LAT0.
+      const inside = (x, y) => {
+        const wide = Math.cos((NORTH - y / KY) * Math.PI / 180) / Math.cos(LAT0 * Math.PI / 180);
+        return points.some((p) => Math.hypot((p[0] - x) * wide, p[1] - y) <= far);
+      };
+      const edge = Array.from({ length: 120 }, (_, i) => {
+        const dx = Math.cos(i * Math.PI / 60), dy = Math.sin(i * Math.PI / 60);
+        let near = 0, away = 400;
+        while (away - near > 0.1) {
+          const mid = (near + away) / 2;
+          if (inside(middle[0] + dx * mid, middle[1] + dy * mid)) near = mid; else away = mid;
+        }
+        return `${(middle[0] + dx * near).toFixed(1)} ${(middle[1] + dy * near).toFixed(1)}`;
+      });
+      return `<path class="reach" d="M${edge.join('L')}Z"/>`;
+    }
+
     // The school-map colours. Zones that touch get different colours.
     function colourZones() {
       const cells = zones.map((z) => new Set(
@@ -103,7 +132,7 @@
       return `<svg class="map" viewBox="0 0 ${width} ${height}" role="img" aria-label="Kort over Danmark med områder">${around ? wideBase : base}<g class="zones">${parts}</g>${labels}<g class="overlay"></g></svg>`;
     }
 
-    return { ...LEVELS[key], svg, zoneAt, zonesIn, rings, zoneName: (i) => (i < 0 ? '' : zones[i].navn), neighbours: (i) => (i < 0 ? [] : zones[i].naboer) };
+    return { ...LEVELS[key], svg, zoneAt, zonesIn, rings, reach, zoneName: (i) => (i < 0 ? '' : zones[i].navn), neighbours: (i) => (i < 0 ? [] : zones[i].naboer) };
   }
 
   const built = {};

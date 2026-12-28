@@ -103,12 +103,12 @@ test('a phone and a TV that lose the connection come back to the same place', as
   assert.deepEqual((await tv.until((m) => m.players?.[0]?.online)).players[0].pin, [10, 56]);
 });
 
-test('12 players, not 13', async () => {
+test('20 players, not 21', async () => {
   const tv = await connect('EEEE', 'host', 'tv');
   await tv.until((m) => m.t === 'players');
-  for (let i = 0; i < 12; i++) await join2('EEEE', `P${i}`, 0);
-  const full = await tv.until((m) => m.players?.length === 12);
-  assert.equal(new Set(full.players.map((p) => p.color)).size, 12);
+  for (let i = 0; i < 20; i++) await join2('EEEE', `P${i}`, 0);
+  const full = await tv.until((m) => m.players?.length === 20);
+  assert.equal(new Set(full.players.map((p) => p.color)).size, 20);
   const late = await connect('EEEE', 'player', 'late');
   await late.until((m) => m.t === 'room');
   late.say({ t: 'join', name: 'Sen', color: 0 });

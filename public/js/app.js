@@ -5,15 +5,19 @@
   const TRIAL = new URLSearchParams(location.search).has('test');
   const PHRASES = new Map(window.PHRASES.filter((p) => Boolean(p.test) === TRIAL).map((p) => [p.id, p]));
   const PACKS = TRIAL ? [[...PHRASES.keys()]] : window.PACKS;
-  const { LEVELS, STANDARD, project, unproject, width: WIDTH, height: HEIGHT } = window.DKMap;
+  const { LEVELS, STANDARD, project, unproject } = window.DKMap;
   const { answerZones, neighbours } = window.Rules;
   const STORE = `hvor-snakker-de-saadan${TRIAL ? '-test' : ''}`;
   const { COLORS, INK, esc, initial, marker } = window.Pins;
   const VOLUME = 'hvor-snakker-de-saadan-lydstyrke';
   const NUMBERS_FROM = 20;      // Points. More chalk marks than this are too small to read.
-  const FEW = 4;                // Players. More than this need the small rows, and only the closest pins get a distance.
+  const FEW = 4;                // Players. More than this need the small rows.
+  const CROWD = 12;             // Players. More than this need two columns, and the answer has no space for chalk marks.
   const TIMES = [[0, 'Ingen'], [45, '45 sek'], [90, '90 sek']];
-  const CIRCLE = [13.4, 18.65];  // Seconds. The video shows the distance of the level "normal" as a circle.
+  const CIRCLE = [13.4, 18.65];  // Seconds. The video shows a circle of CIRCLE_KM.
+  const CIRCLE_KM = 50;
+  // Seconds after the answer comes. All players see the place before they look for their own pin.
+  const SHOW = { place: 0.6, reach: 1, pins: 1.8, rays: 2.2, distance: 2.7, points: 3 };
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /*
@@ -102,6 +106,8 @@
   const colorOf = (i) => (state.room ? state.players[i].color : i);
   const markOf = (i) => (state.room ? initial(state.players[i].name) : i + 1);
   const many = () => names().length > FEW;
+  const crowd = () => names().length > CROWD;
+  const size = () => (crowd() ? ' many crowd' : many() ? ' many' : '');
   const solo = () => names().length === 1;
   const teamName = (i) => `Hold ${i + 1}`;
   const pinsOf = (id) => state.pins[id] || {};
@@ -284,7 +290,7 @@
   function scoreRow() {
     const sum = scores();
     const numbers = many() || Math.max(...sum) >= NUMBERS_FROM;
-    return `<div class="scores${many() ? ' many' : ''}">${names().map((t, i) => {
+    return `<div class="scores${size()}">${names().map((t, i) => {
       return `<div class="score">${badge(i)}<span class="name">${esc(t)}</span><span class="marks">${numbers ? `<b class="sum">${sum[i]}</b>` : tally(sum[i])}</span></div>`;
     }).join('')}</div>`;
   }
@@ -349,7 +355,7 @@
       ${state.room && state.time ? '<p class="clock rise" style="--d:.15s"></p>' : ''}
       <div class="sentence"><h1 class="fit">${written(p.tekst, 0.35, 0.13)}</h1></div>
       ${player(p, p.klip.form)}
-      ${state.room ? `<div class="scores ready${many() ? ' many' : ''}">${readyList()}</div>` : scoreRow()}`;
+      ${state.room ? `<div class="scores ready${size()}">${readyList()}</div>` : scoreRow()}`;
   }
 
   function pinsView(p) {
@@ -364,16 +370,21 @@
       <div class="team-list">${rows}</div>`;
   }
 
-  const total = (n, strokes) => `<span class="marks" aria-hidden="true">${n ? strokes : ''}</span><b class="sum">${n}</b>`;
+  const total = (n, strokes, late = '') => `<span class="marks" aria-hidden="true">${n ? strokes : ''}</span><b class="sum${late && ' pop'}"${late && ` style="--d:${late}s"`}>${n}</b>`;
 
-  /* The place, and all the players with the most points first. The new points are yellow. The rest is in the note. */
+  /*
+   * The place, and all the players with the most points first. With the same points, the closest pin is first.
+   * The new points are yellow. The rest is in the note.
+   */
   function answerView(p) {
-    const gained = results(p.id).map((r) => r.points);
-    const ranked = scores().map((sum, i) => ({ sum, i })).sort((a, b) => b.sum - a.sum);
-    const rows = ranked.map(({ sum, i }, n) => `<li class="rise" style="--d:${(0.9 + n * 0.07).toFixed(2)}s">${badge(i)}<span class="name">${esc(names()[i])}</span>${total(sum, tally(sum, gained[i], 1.9))}</li>`).join('');
+    const list = results(p.id);
+    const ranked = scores().map((sum, i) => ({ sum, i, far: list[i].km })).sort((a, b) => b.sum - a.sum || (a.far === b.far ? 0 : a.far - b.far));
+    const gain = (n) => (n ? `<b class="gain pop" style="--d:${SHOW.points}s">+${n}</b>` : '');
+    const away = ({ km: far, to, closest }) => `<span class="away${closest ? ' closest' : ''} pop" style="--d:${SHOW.distance}s">${far === Infinity ? 'Ingen nål' : to ? km(far) : 'I området'}</span>`;
+    const rows = ranked.map(({ sum, i }, n) => `<li class="rise" style="--d:${(0.9 + n * 0.07).toFixed(2)}s">${badge(i)}<span class="entry"><span class="name">${esc(names()[i])}</span>${away(list[i])}</span>${total(sum, crowd() ? gain(list[i].points) : tally(sum, list[i].points, SHOW.points), SHOW.points + 0.5)}</li>`).join('');
     return `<button type="button" class="info rise" style="--d:1.2s" data-action="story" aria-label="Om klippet">i</button>
       <div class="place"><h1 class="fit"><span class="write" style="--d:.45s">${esc(p.sted)}</span></h1><p class="region rise" style="--d:.7s">${esc(p.egn)}</p></div>
-      <ol class="standing${many() ? ' many' : ''}" style="--rows:${ranked.length}">${rows}</ol>`;
+      <ol class="standing${size()}" style="--rows:${crowd() ? Math.ceil(ranked.length / 2) : ranked.length}">${rows}</ol>`;
   }
 
   /* One player has no opponent, so the board shows the points and how close the pins were. */
@@ -404,7 +415,7 @@
       const delay = 0.5 + (last - rank) * 0.55;
       return `<li class="rise ${s === top && state.done.length ? 'first' : ''}" style="--d:${delay.toFixed(2)}s">${badge(i, 'big')}<span class="name">${esc(names()[i])}</span>${total(s, tally(s, s, delay + 0.2, Math.min(0.12, 1.4 / s)))}</li>`;
     }).join('');
-    return `<div class="winner"><h1 class="fit"><span class="write" style="--d:${(0.7 + last * 0.55).toFixed(2)}s">${title}</span></h1></div><ol class="final${many() ? ' many' : ''}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
+    return `<div class="winner"><h1 class="fit"><span class="write" style="--d:${(0.7 + last * 0.55).toFixed(2)}s">${title}</span></h1></div><ol class="final${size()}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
   }
 
   const VIEWS = { start: startView, lobby: lobbyView, teams: teamsView, phrase: () => phraseView(phrase()), pins: () => pinsView(phrase()), answer: () => answerView(phrase()), end: endView };
@@ -536,7 +547,7 @@
       if (row.scrollWidth > row.clientWidth + 1) row.classList.add('stacked');
     }
     view.querySelectorAll('.fit').forEach((el) => fit(el, el.parentElement, el.closest('.ask') ? 26 : 34));
-    fitNames([...view.querySelectorAll('.standing .name, .final .name')]);
+    fitNames([...view.querySelectorAll('.standing:not(.crowd) .name, .final .name')]);
     fitTallies([...view.querySelectorAll('.standing .tally, .final .tally')]);
   }
 
@@ -707,32 +718,6 @@
 
   /* ---------- What is drawn on the wall map ---------- */
 
-  /* Put each distance next to its pin without covering another pin, another distance or the answer. */
-  function placeLabels(items, target) {
-    const taken = target ? [[target[0] - 10, target[1] - 10, 20, 20]] : [];
-    for (const it of items) taken.push([it.x - 6, it.y - 24, 17, 24]);
-    const over = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
-    for (const it of items) {
-      const text = it.el.querySelector('text'), rect = it.el.querySelector('rect');
-      const w = text.getComputedTextLength() + 11, h = 15;
-      const spots = [[9, -22], [-9 - w, -22], [9, -6], [-9 - w, -6], [-w / 2, -39], [-w / 2, 3], [9, -39], [-9 - w, -39], [9, 10], [-9 - w, 10], [-w / 2, -56], [-w / 2, 20], [9, -56], [-9 - w, -56], [9, 26], [-9 - w, 26]];
-      let best = null;
-      for (const [dx, dy] of spots) {
-        const r = [it.x + dx, it.y + dy, w, h];
-        const outside = w * h - over(r, [1, 1, WIDTH - 2, HEIGHT - 2]);
-        const cost = outside * 10 + taken.reduce((sum, t) => sum + over(r, t), 0);
-        if (!best || cost < best.cost) best = { dx, dy, r, cost };
-        if (!cost) break;
-      }
-      taken.push(best.r);
-      rect.setAttribute('x', best.dx);
-      rect.setAttribute('y', best.dy);
-      rect.setAttribute('width', w);
-      text.setAttribute('x', best.dx + w / 2);
-      text.setAttribute('y', best.dy + 11);
-    }
-  }
-
   function grow(lines, delay, time) {
     const begin = performance.now() + delay;
     const step = (now) => {
@@ -756,6 +741,7 @@
       z.classList.toggle('near', near.includes(i));
     });
     stage.classList.toggle('placing', name === 'pins');
+    map.classList.toggle('pale', name === 'answer');
     map.setAttribute('aria-label', name === 'pins' ? 'Kort over Danmark. Klik for at sætte en nål.' : name === 'answer' ? `Kort over Danmark. Svaret er ${p.sted}.` : 'Kort over Danmark med områder');
 
     if (!p) {
@@ -780,15 +766,12 @@
     const list = results(p.id);
     const still = calm.matches;
     const rays = pins.map((q) => ({ ...q, to: list[q.i].to })).filter((q) => q.to);
-    const order = [...pins].sort((a, b) => list[b.i].km - list[a.i].km);   // The closest distance comes last.
-    const labelled = many() ? order.slice(-3) : order;
     overlay.innerHTML =
+      `<g class="pop" style="--d:${SHOW.reach}s">${M.reach(spot, hits)}</g>` +
       rays.map((q) => `<line class="ray" data-i="${q.i}" x1="${q.x}" y1="${q.y}" x2="${still ? q.to[0] : q.x}" y2="${still ? q.to[1] : q.y}"/>`).join('') +
-      (spot ? `<g transform="translate(${spot[0]} ${spot[1]})"><g class="target pop" style="--d:.8s"><circle class="ring" r="10"/><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g><circle class="pulse" r="9"/></g>` : '') +
-      pins.map((q) => marker(colorOf(q.i), markOf(q.i), q.x, q.y)).join('') +
-      labelled.map((q, n) => `<g class="distance" data-i="${q.i}" transform="translate(${q.x} ${q.y})"><g class="pop${list[q.i].closest ? ' closest' : ''}" style="--d:${(1.5 + n * 0.25).toFixed(2)}s"><rect height="15" rx="3"/><text>${list[q.i].to ? km(list[q.i].km) : 'I området'}</text></g></g>`).join('');
-    placeLabels(labelled.map((q) => ({ x: q.x, y: q.y, el: overlay.querySelector(`.distance[data-i="${q.i}"]`) })), spot);
-    if (!still) grow(rays.map((q) => ({ el: overlay.querySelector(`.ray[data-i="${q.i}"]`), x1: q.x, y1: q.y, x2: q.to[0], y2: q.to[1] })), 950, 700);
+      (spot ? `<g transform="translate(${spot[0]} ${spot[1]})"><g class="target pop" style="--d:${SHOW.place}s"><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g><circle class="pulse" r="9"/></g>` : '') +
+      pins.map((q) => marker(colorOf(q.i), markOf(q.i), q.x, q.y, { drop: true, delay: SHOW.pins })).join('');
+    if (!still) grow(rays.map((q) => ({ el: overlay.querySelector(`.ray[data-i="${q.i}"]`), x1: q.x, y1: q.y, x2: q.to[0], y2: q.to[1] })), SHOW.rays * 1000, 700);
     drawnPins = {};
   }
 
@@ -879,7 +862,7 @@
         <li>Du får point baseret på dette:</li>
       </ol>
       <div class="film" aria-hidden="true"><video muted playsinline></video>${window.DKMap.credit}
-        <b class="radius">${LEVELS[STANDARD].name}: ${LEVELS[STANDARD].within} km</b>
+        <b class="radius">${Object.values(LEVELS).find((l) => l.within === CIRCLE_KM).name}: ${CIRCLE_KM} km</b>
         <p class="within">${Object.entries(LEVELS).map(([key, l]) => `<span${key === state.level ? ' class="mine"' : ''}>${l.name} <b>${l.within} km</b></span>`).join('')}</p>
       </div>
       <dl class="unseen">

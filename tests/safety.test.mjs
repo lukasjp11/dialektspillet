@@ -85,7 +85,7 @@ describe('safety', { concurrency: true }, () => {
 
   test('a room has a limit for connections', async () => {
     const tv = await connect('JJJJ', 'host', 'tv');
-    const many = await Promise.all(Array.from({ length: 45 }, (_, i) => connect('JJJJ', 'player', `p${i}`)));
+    const many = await Promise.all(Array.from({ length: 70 }, (_, i) => connect('JJJJ', 'player', `p${i}`)));
     await sleep(500);
     assert.ok(many.filter(({ seen }) => seen.at(-1)?.reason === 'busy').length >= 5);
     assert.equal(tv.ws.readyState, 1);

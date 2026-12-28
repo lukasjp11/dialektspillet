@@ -7,7 +7,7 @@
   const CODE = /^[A-Z]{4}$/;
   const FINGER = 34;         // px. The tip of a pin that you drag is this far above the finger.
   const MOST_ZOOM = 7;
-  const FULL = 'Spillet er fuldt. Der er plads til 12.';
+  const FULL = `Spillet er fuldt. Der er plads til ${COLORS.length}.`;
 
   const app = document.getElementById('app');
   const saved = load();
@@ -341,12 +341,14 @@
   function drawAnswer({ level, hits, near, spot, rows }) {
     // Your own pin comes last, so that it is on top.
     const list = rows.filter((r) => r.at).sort((a, b) => (a.id === me.id) - (b.id === me.id)).map((r) => ({ ...r, xy: project(r.at) }));
+    const line = window.DKMap.level(level).reach(spot, hits);
     let before = 0;
     const view = zoomMap(panel.querySelector('.small-map'), {
       paint: (u) =>
+        line +
         list.filter((r) => r.to).map((r) => `<line class="ray${r.id === me.id ? ' mine' : ''}" x1="${r.xy[0]}" y1="${r.xy[1]}" x2="${r.to[0]}" y2="${r.to[1]}"/>`).join('') +
-        (spot ? `<g transform="translate(${spot[0]} ${spot[1]}) scale(${u * 1.9})"><g class="target"><circle class="ring" r="8"/><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g></g>` : '') +
-        list.map((r) => marker(r.color, initial(r.name), ...r.xy, { scale: u * (r.id === me.id ? 2.15 : 1.6) })).join(''),
+        (spot ? `<g transform="translate(${spot[0]} ${spot[1]}) scale(${u * 1.9})"><g class="target"><circle class="core" r="4.4"/><circle class="dot" r="1.6"/></g></g>` : '') +
+        list.map((r) => marker(r.color, initial(r.name), ...r.xy, { own: r.id === me.id, scale: u * (r.id === me.id ? 2.15 : 1.6) })).join(''),
       // Two quick taps zoom in on that place, and out again.
       tap(point, x, y) {
         const twice = performance.now() - before < 350;
@@ -354,7 +356,9 @@
         if (twice) view.zoomTo(view.zoom() > 1.6 ? 1 : 3, point, x, y);
       }
     });
-    view.show(level, 'Kort over Danmark med svaret og alle nåle. Knib for at zoome.').querySelectorAll('.zone').forEach((z, i) => {
+    const map = view.show(level, 'Kort over Danmark med svaret og alle nåle. Knib for at zoome.');
+    map.classList.add('pale');
+    map.querySelectorAll('.zone').forEach((z, i) => {
       z.classList.toggle('hit', hits.includes(i));
       z.classList.toggle('near', near.includes(i));
     });

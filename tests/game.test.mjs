@@ -114,6 +114,9 @@ test('a full game: join, tap, zoom, drag, lock, answer, end and a new game', { t
   assert.equal(await ida.run("Number(document.querySelector('.points').textContent.match(/\\d+/)[0])"), gained.Ida);
   assert.equal(await mor.run("Number(document.querySelector('.points').textContent.match(/\\d+/)[0])"), gained.Mor);
   assert.equal(Math.max(...Object.values(gained)) > 0, true);
+  assert.equal(await tv.run("[...document.querySelectorAll('.view:not(.leaving) .standing .away')].every((e) => /^([\\d.]+ km|I området)$/.test(e.textContent))"), true, 'the board shows the distance of each player');
+  assert.equal(await tv.run("document.querySelectorAll('.map.pale .reach').length"), 1, 'a line shows how far away a pin gives a point');
+  assert.deepEqual(await ida.run("[document.querySelectorAll('.small-map .reach').length, document.querySelectorAll('.small-map .pin.own').length]"), [1, 1]);
 
   for (const last of [false, true]) {
     await forward(tv);
@@ -254,6 +257,17 @@ test('the timer ends the round, and printed maps close the room', { timeout: 400
   await sleep(500);
   assert.equal(await tv.run("document.querySelector('.go').textContent"), 'Alle nåle er sat');
   assert.equal(await tv.run("document.querySelector('.scores').innerText.replace(/\\s+/g, ' ').trim()"), '1 Klokkerne 2 Hold 2 3 Hold 3');
+  await forward(tv);
+  // All the pins are too far away for a zone or a distance point. The last team is closest and gets the only point.
+  for (const away of [2.6, 2.4, 2.2]) {
+    await tv.run(`(() => { const s = JSON.parse(localStorage.getItem('hvor-snakker-de-saadan-test')), p = PHRASES.find((p) => p.id === s.order[s.pos]), map = document.querySelector('.map');
+      const [x, y] = DKMap.project([p.lon > 10.4 ? p.lon - ${away} : p.lon + ${away}, p.lat]), at = new DOMPoint(x, y).matrixTransform(map.getScreenCTM());
+      map.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: at.x, clientY: at.y })); })()`);
+    await sleep(60);
+  }
+  await forward(tv);
+  assert.deepEqual(await tv.run("[...document.querySelectorAll('.view:not(.leaving) .standing li')].map((li) => [li.querySelector('.name').textContent, li.querySelector('.sum').textContent])"),
+    [['Hold 3', '1'], ['Hold 2', '0'], ['Klokkerne', '0']], 'with the same points, the closest pin is first');
   await tv.click('[data-action=finish]');
   await forward(tv);
   assert.equal(await tv.run(SCENE), 'teams');

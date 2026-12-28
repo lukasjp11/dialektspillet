@@ -4,7 +4,7 @@
 
 A map game about Danish dialects. You hear a short clip of a person who speaks a dialect, and you put a pin on the map of Denmark where you think the person comes from. The closer you are, the more points you get.
 
-**[Play the game](https://dialektspillet.pages.dev)** (in Danish, for 1 to 12 players)
+**[Play the game](https://dialektspillet.pages.dev)** (in Danish, for 1 to 20 players)
 
 ![The big screen shows the answer and all the pins, and the phone shows the points](.github/images/answer.webp)
 
@@ -44,9 +44,11 @@ You select the level on the first page:
 
 | Level | Areas on the map | 1 point within |
 |---|---|---|
-| Let | 7 regions and Bornholm | 75 km |
-| Normal | 50 parts of the country | 50 km |
-| Svær | 154 historical herreder | 25 km |
+| Let | 7 regions and Bornholm | 100 km |
+| Normal | 50 parts of the country | 75 km |
+| Svær | 154 historical herreder | 50 km |
+
+With the answer, a circle on the map shows this distance.
 
 For some recordings, the answer is a larger area. All of that area is then correct, and the distance goes to its nearest border.
 
