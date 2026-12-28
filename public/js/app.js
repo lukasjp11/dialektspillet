@@ -417,8 +417,6 @@
       <ol class="standing${size()}" style="--rows:${crowd() ? Math.ceil(ranked.length / 2) : ranked.length}">${rows}</ol>`;
   }
 
-  const greeting = () => (PARTY ? `<p class="greeting rise">${PARTY.greeting}</p>` : '');
-
   /* One player has no opponent, so the board shows the points and how close the pins were. */
   function soloEndView() {
     const hits = state.done.map((id) => results(id)[0].hit);
@@ -431,7 +429,7 @@
       const marks = numbers ? `<b class="sum">${n}</b>` : n ? tally(n, n, delay + 0.2, Math.min(0.12, 1.4 / n), 'gange') : '<span class="none">0</span>';
       return `<li class="rise" style="--d:${delay.toFixed(2)}s"><span class="name">${text}</span><span class="marks">${marks}</span></li>`;
     }).join('');
-    return `${greeting()}<div class="winner"><h1 class="fit"><span class="write" style="--d:.3s">${title}</span></h1></div><ol class="final">${rows}</ol>`;
+    return `<div class="winner"><h1 class="fit"><span class="write" style="--d:.3s">${title}</span></h1></div><ol class="final">${rows}</ol>`;
   }
 
   function endView() {
@@ -447,11 +445,12 @@
       const delay = 0.5 + (last - rank) * 0.55;
       return `<li class="rise ${s === top && state.done.length ? 'first' : ''}" style="--d:${delay.toFixed(2)}s">${badge(i, 'big')}<span class="name">${esc(names()[i])}</span>${total(s, tally(s, s, delay + 0.2, Math.min(0.12, 1.4 / s)))}</li>`;
     }).join('');
-    return `${greeting()}<div class="winner"><h1 class="fit"><span class="write" style="--d:${(0.7 + last * 0.55).toFixed(2)}s">${title}</span></h1></div><ol class="final${size()}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
+    return `<div class="winner"><h1 class="fit"><span class="write" style="--d:${(0.7 + last * 0.55).toFixed(2)}s">${title}</span></h1></div><ol class="final${size()}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
   }
 
   const VIEWS = { start: startView, lobby: lobbyView, teams: teamsView, phrase: () => phraseView(phrase()), pins: () => pinsView(phrase()), answer: () => answerView(phrase()), end: endView };
 
+  const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
   const FIREWORK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V2.5M12 16v5.5M8 12H2.5M16 12h5.5M9.2 9.2L5.6 5.6M14.8 14.8l3.6 3.6M14.8 9.2l3.6-3.6M9.2 14.8l-3.6 3.6"/></svg>';
   const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/></svg>';
   const CORNERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
@@ -459,7 +458,7 @@
   function linksFor(name) {
     const invite = state.room ? link('invite', 'Flere spillere') : '';
     if (name === 'start') {
-      return `<button type="button" class="link" data-action="fullscreen">${CORNERS}<span>Fuld skærm</span></button>${PARTY ? '' : `<a class="link" href="nytaar.html${location.search}">${FIREWORK}<span>Nytår</span></a>`}`;
+      return `<button type="button" class="link" data-action="fullscreen">${CORNERS}<span>Fuld skærm</span></button><a class="link" href="${PARTY ? 'index' : 'nytaar'}.html${location.search}">${PARTY ? `${ARROW}<span>Tilbage</span>` : `${FIREWORK}<span>Nytår</span>`}</a>`;
     }
     if (name === 'lobby') return link('setup', 'Tilbage') + link('paper', 'Spil uden telefoner');
     if (name === 'teams') return `${link('setup', 'Tilbage')}<a class="link" href="kort.html${PARTY ? `?nytaar${TRIAL ? '&test' : ''}` : location.search}">${PRINTER}<span>Print kortene</span></a>`;

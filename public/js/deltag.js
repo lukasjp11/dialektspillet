@@ -164,10 +164,10 @@
     </div>`;
   }
 
-  function endView({ rows, party }) {
+  function endView({ rows }) {
     const mine = rows.find((r) => r.id === me.id);
     return `<div class="sheet">
-      <h1>${!mine ? 'Spillet er slut' : mine.rank === 1 ? 'Du vandt!' : `Du blev nr. ${mine.rank}`}</h1>${party ? '<p class="wish">Godt nytår 2027!</p>' : ''}
+      <h1>${!mine ? 'Spillet er slut' : mine.rank === 1 ? 'Du vandt!' : `Du blev nr. ${mine.rank}`}</h1>
       <ol class="ranks">${rows.map((r) => `<li${r.id === me.id ? ' class="mine"' : ''}>${badge(r)}<span>${esc(r.name)}</span><b>${points(r.sum)}</b></li>`).join('')}</ol>
       <div class="push"></div>
       <div class="again"><button type="button" class="button" data-action="again">Spil igen</button></div>

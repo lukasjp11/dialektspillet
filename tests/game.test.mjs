@@ -359,8 +359,10 @@ test('a wrong code, and a phone that opens the front page', { timeout: 30000 }, 
 test('New Year: its own page, its own saved game, and the phones follow it', { timeout: 45000 }, async () => {
   const tv = await chrome.page(`${SITE}/index.html?test`, { width: 1600, height: 900 });
   await tv.until(`${SCENE} === 'start'`);
-  await tv.click('.links a[href^="nytaar"]');
-  await tv.until(`document.documentElement.className === 'nytaar' && ${SCENE} === 'start'`);
+  for (const [page, name] of [['nytaar', 'nytaar'], ['index', ''], ['nytaar', 'nytaar']]) {
+    await tv.click(`.links a[href^="${page}"]`);
+    await tv.until(`document.documentElement.className === '${name}' && ${SCENE} === 'start'`);
+  }
   assert.match(await tv.run('document.body.innerText'), /2026\/27/);
   assert.equal(await tv.run("matchMedia('(prefers-reduced-motion: reduce)').matches || Boolean(document.querySelector('.fireworks'))"), true);
   await forward(tv);

@@ -270,7 +270,7 @@
   }
 
   window.Party = {
-    title: 'Nytår 2026/27', greeting: 'Godt nytår 2027!', sky, city, ledge, start, stop, waiting, answer, end,
+    title: 'Nytår 2026/27', sky, city, ledge, start, stop, waiting, answer, end,
     /* The question is calm. There is only a small spark when a player is ready. */
     question(stage) { run(stage, 1600, 900, () => false); },
     ready(x, y) { live?.burst(x, y, 0.22, 2); }

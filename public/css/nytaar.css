@@ -71,8 +71,6 @@
 .board .fireworks { z-index: 0; }
 .nytaar .view { z-index: 1; }
 
-.greeting { position: absolute; left: 0; right: 0; top: 14px; font: 400 40px/1.2 var(--hand); text-align: center; }
-.nytaar .winner { padding-top: 40px; }
 .nytaar .winner h1 { font-size: 136px; }
 
 @keyframes light { from { fill: #33406B; } }
