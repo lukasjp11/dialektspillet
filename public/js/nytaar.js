@@ -7,15 +7,29 @@
   const random = (a, b) => a + Math.random() * (b - a);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
+  let live = null;           // The fireworks that run now.
+
+  /* The classroom is 1600 x 900. Other shapes of screens have more space at the two sides, or above and below. */
+  function space() {
+    const k = Math.min(innerWidth / 1600, innerHeight / 900);
+    return [(innerWidth / k - 1600) / 2, (innerHeight / k - 900) / 2];
+  }
+  function fill() {
+    space().forEach((n, i) => document.documentElement.style.setProperty(['--side', '--above'][i], `${n.toFixed(1)}px`));
+    live?.fit();
+  }
+  window.addEventListener('resize', fill);
+  fill();
+
   // The town and the stars are the same each time.
   let seed = 7;
   const fixed = (a, b) => { seed = (seed * 16807) % 2147483647; return a + seed / 2147483647 * (b - a); };
 
   /* ---------- Drawings ---------- */
 
-  function town() {
-    let x = -10, line = 'M-10 900', windows = '';
-    for (let i = 0; x < 1610; i++) {
+  function town(from, to) {
+    let x = from, line = `M${from} 900`, windows = '';
+    for (let i = 0; x < to; i++) {
       const w = fixed(46, 92), low = x + w > 930 && x < 1580, h = low ? fixed(26, 44) : fixed(34, 62), y = 900 - h;
       line += i % 6 === 3 && !low ? `V${y}H${x + w * 0.36}L${x + w * 0.5} ${y - 46}L${x + w * 0.64} ${y}H${x + w}`
         : i % 2 ? `V${y}L${x + w / 2} ${y - 13}L${x + w} ${y}` : `V${y}H${x + w}`;
@@ -28,7 +42,10 @@
   }
 
   const stars = Array.from({ length: 70 }, (_, i) => `<circle class="star" style="--d:${-fixed(0, 8).toFixed(1)}s" cx="${fixed(0, 1600).toFixed(0)}" cy="${fixed(0, 900).toFixed(0)}" r="${fixed(1, 2.6).toFixed(1)}" fill="${i % 4 ? '#DCE4FA' : GOLD}"/>`).join('');
-  const sky = `<svg class="night" viewBox="0 0 1600 900" aria-hidden="true">${stars}${town()}</svg>`;
+  const houses = town(-10, 1610);
+  // Outside the classroom. These stars are still, so that a slow TV has less to draw.
+  const more = [[-900, 0, 0, 900, 40], [1600, 2500, 0, 900, 40], [0, 1600, -400, 0, 30], [0, 1600, 900, 1300, 30]].map(([left, right, top, bottom, n]) => Array.from({ length: n }, () => `<circle cx="${fixed(left, right).toFixed(0)}" cy="${fixed(top, bottom).toFixed(0)}" r="${fixed(1, 2.6).toFixed(1)}" fill="#DCE4FA" opacity="${fixed(0.3, 0.9).toFixed(2)}"/>`).join('')).join('');
+  const sky = `<svg class="night" aria-hidden="true"><g class="stars">${stars}${more}</g><g class="town">${town(-900, -10)}${town(1610, 2500)}${houses}</g></svg>`;
 
   const glass = (x) => `<g transform="translate(${x} 0)"><g class="glass"><path d="M3 1h14l-1.6 17q-1 7-5.4 7t-5.4-7z" fill="#F3F1E7"/><path d="M4 9h12l-1 9.5q-.8 6-5 6t-5-6z" fill="#F5C84B"/>
     <circle class="bubble" cx="8" cy="20" r="1.2"/><circle class="bubble" style="--d:-.7s" cx="12" cy="21" r="1"/><circle class="bubble" style="--d:-1.3s" cx="10" cy="22" r=".9"/>
@@ -58,8 +75,6 @@
 
   /* ---------- Fireworks ---------- */
 
-  let live = null;           // The fireworks that run now.
-
   /* plan(seconds, fire) starts the rockets. It gives true when it has no more. */
   function run(parent, width, height, plan) {
     stop();
@@ -67,8 +82,18 @@
     const canvas = document.createElement('canvas'), g = canvas.getContext('2d');
     const bits = [];
     canvas.className = 'fireworks';
-    canvas.width = width;
-    canvas.height = height;
+    let side = 0, above = 0;
+    /* A new size also resets how the canvas draws. */
+    function fit() {
+      if (parent.matches('.stage')) [side, above] = space().map(Math.ceil);
+      canvas.width = width + 2 * side;
+      canvas.height = height + 2 * above;
+      canvas.style.left = `${-side}px`;
+      canvas.style.top = `${-above}px`;
+      g.translate(side, above);
+      g.lineCap = 'round';
+    }
+    fit();
     parent.append(canvas);
 
     const add = (x, y, angle, speed, more) => bits.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, t: 0, ...more });
@@ -132,13 +157,12 @@
 
     const begin = performance.now();
     let last = begin, done = false, clean = true;
-    g.lineCap = 'round';
     function step(now) {
       if (!canvas.isConnected) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       done ||= Boolean(plan((now - begin) / 1000, { burst, rocket }));
-      if (bits.length || !clean) g.clearRect(0, 0, width, height);
+      if (bits.length || !clean) g.clearRect(-side, -above, canvas.width, canvas.height);
       clean = !bits.length;
       for (let i = bits.length - 1; i >= 0; i--) {
         const b = bits[i];
@@ -156,7 +180,7 @@
       requestAnimationFrame(step);
     }
     requestAnimationFrame(step);
-    live = { canvas, burst };
+    live = { canvas, burst, fit };
   }
 
   function stop() {

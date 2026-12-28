@@ -452,13 +452,14 @@
 
   const VIEWS = { start: startView, lobby: lobbyView, teams: teamsView, phrase: () => phraseView(phrase()), pins: () => pinsView(phrase()), answer: () => answerView(phrase()), end: endView };
 
+  const FIREWORK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8V2.5M12 16v5.5M8 12H2.5M16 12h5.5M9.2 9.2L5.6 5.6M14.8 14.8l3.6 3.6M14.8 9.2l3.6-3.6M9.2 14.8l-3.6 3.6"/></svg>';
   const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/></svg>';
   const CORNERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
 
   function linksFor(name) {
     const invite = state.room ? link('invite', 'Flere spillere') : '';
     if (name === 'start') {
-      return `<button type="button" class="link" data-action="fullscreen">${CORNERS}<span>Fuld skærm</span></button>`;
+      return `<button type="button" class="link" data-action="fullscreen">${CORNERS}<span>Fuld skærm</span></button>${PARTY ? '' : `<a class="link" href="nytaar.html${location.search}">${FIREWORK}<span>Nytår</span></a>`}`;
     }
     if (name === 'lobby') return link('setup', 'Tilbage') + link('paper', 'Spil uden telefoner');
     if (name === 'teams') return `${link('setup', 'Tilbage')}<a class="link" href="kort.html${PARTY ? `?nytaar${TRIAL ? '&test' : ''}` : location.search}">${PRINTER}<span>Print kortene</span></a>`;
