@@ -1,7 +1,8 @@
 (function () {
   'use strict';
 
-  const STORE = `hvor-snakker-de-saadan${new URLSearchParams(location.search).has('test') ? '-test' : ''}`;
+  const query = new URLSearchParams(location.search), PARTY = query.has('nytaar'), TRIAL = query.has('test');
+  const STORE = `hvor-snakker-de-saadan${PARTY ? '-nytaar' : ''}${TRIAL ? '-test' : ''}`;
   const MOST = 6;
   const PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-3M7 14h10v7H7z"/></svg>';
   const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg>';
@@ -61,7 +62,7 @@
     </div></div>
     <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i><i class="eraser"></i><i class="chalk pink"></i></div>
     <div class="pile"></div>
-    <a class="back" href="index.html${location.search}">${ARROW}Tilbage til spillet</a>
+    <a class="back" href="${PARTY ? `nytaar.html${TRIAL ? '?test' : ''}` : `index.html${location.search}`}">${ARROW}Tilbage til spillet</a>
     <button type="button" class="go" data-action="print"></button>
   </div>`;
   const stage = app.firstElementChild;

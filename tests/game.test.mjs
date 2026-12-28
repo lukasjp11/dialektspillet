@@ -356,4 +356,25 @@ test('a wrong code, and a phone that opens the front page', { timeout: 30000 }, 
   assert.deepEqual(chrome.errors, []);
 });
 
+test('New Year: its own page, its own saved game, and the phones follow it', { timeout: 45000 }, async () => {
+  const tv = await chrome.page(`${SITE}/nytaar?test`, { width: 1600, height: 900 });
+  await tv.until(`${SCENE} === 'start'`);
+  assert.match(await tv.run('document.body.innerText'), /2026\/27/);
+  assert.equal(await tv.run("matchMedia('(prefers-reduced-motion: reduce)').matches || Boolean(document.querySelector('.fireworks'))"), true);
+  await forward(tv);
+  const code = await tv.until("!document.querySelector('.empty')?.textContent.includes('Ingen') && document.querySelector('.poster .code').textContent");
+  const ida = await joinPhone(code, 'Ida');
+  assert.equal(await ida.run("document.documentElement.className"), 'nytaar');
+  await tv.until("document.querySelectorAll('.person').length === 1");
+  await forward(tv);
+  await ida.until("!document.querySelector('.guess').hidden");
+  await ida.tap(...await spot(ida, 10, 56));
+  await ida.until("!document.querySelector('.lock').hidden");
+  await ida.click('.lock');
+  await tv.until(`${SCENE} === 'answer'`);
+  assert.equal(await tv.run("localStorage.getItem('hvor-snakker-de-saadan-test')"), null, 'the usual game is not changed');
+  const usual = await joinPhone((await openTv()).code, 'Bo');
+  assert.equal(await usual.run("document.documentElement.className"), '');
+});
+
 });

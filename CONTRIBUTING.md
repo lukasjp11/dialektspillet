@@ -28,6 +28,7 @@ To play with real phones on your Wi-Fi, run `npm run dev -- --ip 0.0.0.0`. Then 
 | The phone | `public/deltag.html`, `public/js/deltag.js`, `public/css/deltag.css` |
 | The printed maps | `public/kort.html`, `public/js/kort.js`, `public/css/kort.css` |
 | The rooms | `server/`, `pages/`, `public/js/room.js` |
+| New Year, at `/nytaar` | `public/nytaar.html`, `public/data/nytaar.js` (the 20 clips), `public/js/nytaar.js`, `public/css/nytaar.css` |
 | The points | `public/js/rules.js` |
 | The map and the pins | `public/js/map.js`, `public/js/pins.js` |
 

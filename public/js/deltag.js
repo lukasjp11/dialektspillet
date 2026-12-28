@@ -48,6 +48,7 @@
     const phase = ['lobby', 'guess', 'answer', 'end'].includes(screen?.phase) ? screen.phase : 'lobby';
     return {
       phase,
+      party: screen?.party === true,
       round: String(screen?.round),
       level: Object.hasOwn(window.DKMap.LEVELS, screen?.level) ? screen.level : window.DKMap.STANDARD,
       place: String(screen?.place ?? ''),
@@ -90,6 +91,7 @@
     const first = !last || !offline.hidden;
     const before = last?.screen;
     last = { ...message, screen: check(message.screen) };
+    document.documentElement.classList.toggle('nytaar', last.screen.party);
     if (last.screen.phase !== before?.phase || last.screen.round !== before.round) {
       began = last.screen.phase === 'answer' && before?.phase === 'guess' && before.round === last.screen.round ? performance.now() : -Infinity;
     }
@@ -137,9 +139,9 @@
     </form>`;
   }
 
-  function lobbyView() {
+  function lobbyView({ party }) {
     return `<div class="sheet">
-      <h1>Du er med</h1>
+      <h1>Du er med</h1>${party ? '<p class="wish">Nytår 2026/27</p>' : ''}
       <p class="hello">${badge(me)}${esc(me.name)}</p>
       <div class="push"></div>
       <p class="soon">Spillet starter snart<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p>
@@ -161,10 +163,10 @@
     </div>`;
   }
 
-  function endView({ rows }) {
+  function endView({ rows, party }) {
     const mine = rows.find((r) => r.id === me.id);
     return `<div class="sheet">
-      <h1>${!mine ? 'Spillet er slut' : mine.rank === 1 ? 'Du vandt!' : `Du blev nr. ${mine.rank}`}</h1>
+      <h1>${!mine ? 'Spillet er slut' : mine.rank === 1 ? 'Du vandt!' : `Du blev nr. ${mine.rank}`}</h1>${party ? '<p class="wish">Godt nytår 2027!</p>' : ''}
       <ol class="ranks">${rows.map((r) => `<li${r.id === me.id ? ' class="mine"' : ''}>${badge(r)}<span>${esc(r.name)}</span><b>${points(r.sum)}</b></li>`).join('')}</ol>
       <div class="push"></div>
       <div class="again"><button type="button" class="button" data-action="again">Spil igen</button></div>
@@ -192,7 +194,7 @@
     const field = document.activeElement?.id, at = document.activeElement?.selectionStart;
     if (!shown.startsWith(view)) panel.scrollTop = 0;
     shown = key;
-    panel.innerHTML = view === 'join' ? joinView() : view === 'lobby' ? lobbyView() : view === 'answer' ? answerView(screen) : endView(screen);
+    panel.innerHTML = view === 'join' ? joinView() : view === 'lobby' ? lobbyView(screen) : view === 'answer' ? answerView(screen) : endView(screen);
     if (view === 'answer') drawAnswer(screen);
     const again = field && panel.querySelector(`#${field}`);
     if (again) { again.focus(); again.setSelectionRange(at, at); }

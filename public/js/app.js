@@ -3,11 +3,12 @@
 
   // "?test" plays a short game with sentences that are not in the real game.
   const TRIAL = new URLSearchParams(location.search).has('test');
-  const PHRASES = new Map(window.PHRASES.filter((p) => Boolean(p.test) === TRIAL).map((p) => [p.id, p]));
+  const PHRASES = new Map(window.PHRASES.filter((p) => (TRIAL ? p.test : window.PACKS.flat().includes(p.id))).map((p) => [p.id, p]));
   const PACKS = TRIAL ? [[...PHRASES.keys()]] : window.PACKS;
   const { LEVELS, STANDARD, project, unproject } = window.DKMap;
   const { answerZones, neighbours } = window.Rules;
-  const STORE = `hvor-snakker-de-saadan${TRIAL ? '-test' : ''}`;
+  const PARTY = window.Party;   // Only on nytaar.html.
+  const STORE = `hvor-snakker-de-saadan${PARTY ? '-nytaar' : ''}${TRIAL ? '-test' : ''}`;
   const { COLORS, INK, esc, initial, marker } = window.Pins;
   const VOLUME = 'hvor-snakker-de-saadan-lydstyrke';
   const NUMBERS_FROM = 20;      // Points. More chalk marks than this are too small to read.
@@ -319,13 +320,13 @@
     }).join('');
     return `<h1 class="title"><img class="rise" style="--d:.2s" src="logo/logo-on-dark.svg" width="415" height="156" alt="Dialektspillet"></h1>
       <button type="button" class="info rise" style="--d:.5s" data-action="info" aria-label="Sådan spiller man">i</button>
-      ${TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="packs rise" style="--d:.5s" role="group" aria-label="Sæt">${packs}</div>`}
+      ${PARTY ? PARTY.start(PACKS[0].length) : TRIAL ? `<p class="trial rise" style="--d:.5s">Prøvespil med ${PHRASES.size} sætninger</p>` : `<div class="packs rise" style="--d:.5s" role="group" aria-label="Sæt">${packs}</div>`}
       <div class="setup large">
         <h2 class="rise" style="--d:.6s">Sværhedsgrad</h2><div class="rise" style="--d:.6s">${options('level', 'Sværhedsgrad', Object.entries(LEVELS).map(([key, { name }]) => [key, name]), state.level)}</div>
       </div>`;
   }
 
-  const packTitle = () => `<h1 class="title"><span class="write" style="--d:.2s">${TRIAL ? 'Prøvespil' : `Sæt ${state.pack + 1}`}</span></h1>
+  const packTitle = () => `<h1 class="title"><span class="write" style="--d:.2s">${PARTY ? PARTY.title : TRIAL ? 'Prøvespil' : `Sæt ${state.pack + 1}`}</span></h1>
       <p class="who rise" style="--d:.4s">Hvem er med?</p>`;
 
   function lobbyView() {
@@ -361,7 +362,12 @@
       if (row === before[i]) return;
       const waited = list.children[i].matches('.waiting');
       list.children[i].outerHTML = row;
-      list.children[i].classList.toggle('fresh', waited && !list.children[i].matches('.waiting'));
+      const fresh = waited && !list.children[i].matches('.waiting');
+      list.children[i].classList.toggle('fresh', fresh);
+      if (PARTY && fresh) {
+        const tick = list.children[i].querySelector('.tick').getBoundingClientRect(), all = stage.getBoundingClientRect(), k = 1600 / all.width;
+        PARTY.ready((tick.left + tick.width / 2 - all.left) * k, (tick.top + tick.height / 2 - all.top) * k);
+      }
     });
   }
 
@@ -374,7 +380,7 @@
   }
 
   function phraseView(p) {
-    return `<p class="counter rise" style="--d:.15s">${TRIAL ? '' : `Sæt ${state.pack + 1}: `}${state.pos + 1} af ${state.order.length}</p>
+    return `<p class="counter rise" style="--d:.15s">${PACKS.length > 1 ? `Sæt ${state.pack + 1}: ` : ''}${state.pos + 1} af ${state.order.length}</p>
       ${state.room && state.time ? '<p class="clock rise" style="--d:.15s"></p>' : ''}
       <div class="sentence"><h1 class="fit">${written(p.tekst, 0.35, 0.13)}</h1></div>
       ${player(p, p.klip.form)}
@@ -411,6 +417,8 @@
       <ol class="standing${size()}" style="--rows:${crowd() ? Math.ceil(ranked.length / 2) : ranked.length}">${rows}</ol>`;
   }
 
+  const greeting = () => (PARTY ? `<p class="greeting rise">${PARTY.greeting}</p>` : '');
+
   /* One player has no opponent, so the board shows the points and how close the pins were. */
   function soloEndView() {
     const hits = state.done.map((id) => results(id)[0].hit);
@@ -423,7 +431,7 @@
       const marks = numbers ? `<b class="sum">${n}</b>` : n ? tally(n, n, delay + 0.2, Math.min(0.12, 1.4 / n), 'gange') : '<span class="none">0</span>';
       return `<li class="rise" style="--d:${delay.toFixed(2)}s"><span class="name">${text}</span><span class="marks">${marks}</span></li>`;
     }).join('');
-    return `<div class="winner"><h1 class="fit"><span class="write" style="--d:.3s">${title}</span></h1></div><ol class="final">${rows}</ol>`;
+    return `${greeting()}<div class="winner"><h1 class="fit"><span class="write" style="--d:.3s">${title}</span></h1></div><ol class="final">${rows}</ol>`;
   }
 
   function endView() {
@@ -439,7 +447,7 @@
       const delay = 0.5 + (last - rank) * 0.55;
       return `<li class="rise ${s === top && state.done.length ? 'first' : ''}" style="--d:${delay.toFixed(2)}s">${badge(i, 'big')}<span class="name">${esc(names()[i])}</span>${total(s, tally(s, s, delay + 0.2, Math.min(0.12, 1.4 / s)))}</li>`;
     }).join('');
-    return `<div class="winner"><h1 class="fit"><span class="write" style="--d:${(0.7 + last * 0.55).toFixed(2)}s">${title}</span></h1></div><ol class="final${size()}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
+    return `${greeting()}<div class="winner"><h1 class="fit"><span class="write" style="--d:${(0.7 + last * 0.55).toFixed(2)}s">${title}</span></h1></div><ol class="final${size()}" style="--rows:${Math.ceil(ranked.length / 2)}">${rows}</ol>`;
   }
 
   const VIEWS = { start: startView, lobby: lobbyView, teams: teamsView, phrase: () => phraseView(phrase()), pins: () => pinsView(phrase()), answer: () => answerView(phrase()), end: endView };
@@ -453,7 +461,7 @@
       return `<button type="button" class="link" data-action="fullscreen">${CORNERS}<span>Fuld skærm</span></button>`;
     }
     if (name === 'lobby') return link('setup', 'Tilbage') + link('paper', 'Spil uden telefoner');
-    if (name === 'teams') return `${link('setup', 'Tilbage')}<a class="link" href="kort.html${location.search}">${PRINTER}<span>Print kortene</span></a>`;
+    if (name === 'teams') return `${link('setup', 'Tilbage')}<a class="link" href="kort.html${PARTY ? `?nytaar${TRIAL ? '&test' : ''}` : location.search}">${PRINTER}<span>Print kortene</span></a>`;
     if (name === 'phrase') return invite + link('finish', 'Stop spil');
     if (name === 'pins') return link('back', 'Tilbage') + link('finish', 'Stop spil');
     if (name === 'answer' && state.room) return invite + link('finish', 'Stop spil');
@@ -467,7 +475,7 @@
     return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z"/>${loud ? '<path class="waves" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.4a8 8 0 0 1 0 11.2"/>' : ''}</svg>`;
   }
 
-  app.innerHTML = `<div class="stage booting">
+  app.innerHTML = `<div class="stage booting">${PARTY ? PARTY.sky : ''}
     <div class="wall">
       <div class="rod top"><svg class="cord" viewBox="0 0 560 60" preserveAspectRatio="none" aria-hidden="true"><path d="M26 60L280 7L534 60"/></svg><i class="nail"></i></div>
       <div class="paper"><div class="map-inner"></div>${window.DKMap.credit}</div>
@@ -481,7 +489,7 @@
     </div>
     <div class="board"></div>
     <p class="offline" role="status" hidden>Forbindelsen er væk. Prøver igen …</p>
-    <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i><i class="eraser"></i><i class="chalk pink"></i></div>
+    <div class="ledge"><i class="chalk white"></i><i class="chalk yellow"></i><i class="eraser"></i><i class="chalk pink"></i>${PARTY ? PARTY.ledge : ''}</div>
     <nav class="links"></nav>
     <button type="button" class="go"></button>
     <div class="volume">${speaker(true)}<input type="range" min="0" max="1" step="0.01" aria-label="Lydstyrke">${speaker(false)}</div>
@@ -667,6 +675,10 @@
 
   /* What the phones show now. They get the answer only when the board shows it. */
   function phoneScreen() {
+    return { ...plainScreen(), ...(PARTY && { party: true }) };
+  }
+
+  function plainScreen() {
     if (state.view === 'end') {
       const sum = scores();
       const rows = state.players.map((p, i) => ({ ...p, sum: sum[i] })).sort((a, b) => b.sum - a.sum);
@@ -799,6 +811,18 @@
     drawnPins = {};
   }
 
+  /* The fireworks of a special game. */
+  function celebrate(name) {
+    if (name === 'answer') {
+      const { map: kind } = SCENES.answer, [px, py] = MAPS[kind].paper, [ix, iy, iw] = MAPS[kind].inner, k = iw / window.DKMap.width;
+      const p = phrase(), box = p.omraade && zonePaths[answerZones(M, p)[0]].getBBox();
+      const [x, y] = box ? [box.x + box.width / 2, box.y + box.height / 2] : project([p.lon, p.lat]);
+      PARTY.answer(stage, [px + ix + x * k, py + iy + y * k], SHOW.place + 0.2);
+    } else if (name === 'end') PARTY.end(board, 0.7 + (names().length - 1) * 0.55);
+    else if (name === 'phrase' || name === 'pins') PARTY.question(stage);
+    else PARTY.waiting(stage, name);
+  }
+
   function render() {
     const name = scene();
     const key = name === 'start' || name === 'end' ? name : `${name}:${state.pos}`;
@@ -812,6 +836,7 @@
     layout(name);
     showView(name, isNew);
     drawMap(name, isNew);
+    if (PARTY && isNew) celebrate(name);
 
     const [action, text, ready] = primary();
     go.dataset.action = action;

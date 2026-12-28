@@ -34,3 +34,12 @@ test('each clip is complete', () => {
     else assert.ok(p.lon > 8 && p.lon < 15.3 && p.lat > 54.5 && p.lat < 57.8, `${nr}: place`);
   }
 });
+
+test('New Year has 20 different clips, and each of them is in the game', () => {
+  require('../public/data/nytaar.js');
+  const [pack, ...more] = window.PACKS;
+  assert.equal(more.length, 0);
+  assert.equal(pack.length, 20);
+  assert.equal(new Set(pack).size, 20);
+  assert.ok(pack.every((id) => clips.has(id) && existsSync(new URL(`../public/lyd/${id}.m4a`, import.meta.url))));
+});
