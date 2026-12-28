@@ -30,6 +30,8 @@
 
 .nytaar .links .link, .nytaar .poster .address, .nytaar .volume { color: #F6F0DF; }
 .nytaar .volume svg { fill: currentColor; }
+/* The cathedral is close to the first link. */
+.nytaar :is([data-scene="lobby"], [data-scene="phrase"], [data-scene="answer"]) .links { padding-left: 24px; }
 .nytaar .cord { stroke: #B7873A; }
 .nytaar .nail { background: #F6D05C; }
 .nytaar .eraser { background: linear-gradient(#D7A853 62%, #53659A 62%); }
@@ -55,11 +57,10 @@
 .sparks path { stroke-dasharray: 1; }
 .enter .sparks path { animation: trace .5s ease-out var(--d) both; }
 
-/* The champagne and the kransekage are small during the game, so that they do not cover a name. */
+/* The champagne is small during the game, so that it does not cover a name. */
 .treat { position: absolute; bottom: 1px; overflow: visible; transform-origin: 0 100%; transition: transform var(--move) var(--ease); }
 [data-scene="start"] .treat { transform: scale(1.8); }
 [data-scene="end"] .treat { transform: scale(1.15); }
-[data-scene="pins"] .treat + .treat { display: none; }
 .glass { transform-box: fill-box; transform-origin: 50% 100%; }
 .glass .rim { fill: none; stroke: #F6F0DF; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bubble { fill: #fff; animation: bubble 2s linear var(--d, 0s) infinite; }
@@ -92,6 +93,12 @@
 .nytaar .framed .ledge { display: none; }
 .nytaar .sheet { max-width: 480px; padding: calc(30px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left)); }
 .nytaar .again { margin-bottom: calc(-30px - env(safe-area-inset-bottom)); padding-bottom: calc(30px + env(safe-area-inset-bottom)); }
+.city { display: none; }
+/* A phone on its side has no space for the city. */
+@media (max-width: 480px) {
+  .city { position: absolute; z-index: -1; left: 0; bottom: 0; display: block; width: 100%; height: auto; pointer-events: none; }
+  .nytaar .over-city { position: relative; z-index: 0; padding-bottom: calc(22vw + env(safe-area-inset-bottom)); background: linear-gradient(transparent 45%, #2A3F7E); }
+}
 .wish { margin-top: 8px; color: var(--chalk); font: 400 26px/1.3 var(--hand); }
 
 @media (prefers-reduced-motion: reduce) {

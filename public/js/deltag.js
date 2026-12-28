@@ -140,7 +140,8 @@
   }
 
   function lobbyView({ party }) {
-    return `<div class="sheet">
+    const city = party && window.Party?.city;
+    return `<div class="sheet${city ? ' over-city' : ''}">${city || ''}
       <h1>Du er med</h1>${party ? '<p class="wish">Nytår 2026/27</p>' : ''}
       <p class="hello">${badge(me)}${esc(me.name)}</p>
       <div class="push"></div>
