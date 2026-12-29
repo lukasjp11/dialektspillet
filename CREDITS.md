@@ -20,7 +20,9 @@ The [MIT licence](LICENSE) is for the code only. The recordings, the texts, the 
 The recordings and their texts come from two archives:
 
 - [Peter Skautrup Centret, Aarhus University](https://jysk.au.dk/samlinger/baandsamling/dialektproever): transcribed recordings from all of Denmark
-- [dialekt.dk, University of Copenhagen](https://dialekt.ku.dk/dialektkort/): the dialect map, with transcribed recordings
+- [dialekt.dk, University of Copenhagen](https://dialekt.ku.dk/dialektkort/): the dialect map, with transcribed recordings. One clip comes from [Lyt til dialekter](https://dialekt.ku.dk/lyt/)
+
+One clip comes from [På godt jysk](https://jysk.au.dk/jyske-dialekter/paa-godt-jysk-podcast-og-sprogblog-1-1), the podcast of Peter Skautrup Centret.
 
 The archives own them. They have not approved this game, and they have no part in it. The files in `public/lyd/` are copies with a higher and more equal sound level. The spelling is simplified: signs for length, stød and nasal vowels are removed. `public/data/phrases.js` has the source of each clip.
 

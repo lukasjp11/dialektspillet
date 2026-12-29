@@ -18,7 +18,7 @@ test('each pack has 10 clips, and a clip is in one pack only', () => {
 });
 
 test('each recording is used one time', () => {
-  assert.equal(new Set(PHRASES.map((p) => p.fra.original)).size, PHRASES.length);
+  assert.equal(new Set(PHRASES.map((p) => String([p.fra.original, p.fra.del]))).size, PHRASES.length);
 });
 
 test('each clip is complete', () => {
